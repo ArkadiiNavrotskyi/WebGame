@@ -19,7 +19,11 @@
   // ================= Картинки =================
   const ART = { list: null, cache: {}, base: 'art/noir/' };
   ART.load = () => (ART.list ? Promise.resolve() : fetch(`${ART.base}manifest.json?v=${CONFIG.version}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { ART.list = j || {}; }));
-  ART.url = (key) => (ART.list && ART.list[key] ? `${ART.base}${ART.list[key]}?v=${CONFIG.version}` : ART.cache[key] || (ART.cache[key] = key.startsWith('p_') ? paintPortrait(key) : paintBg(key)));
+  // пока нет своей картинки — берём близкую по смыслу
+  const ALIAS = { cover: 'loc_club', intro_call: 'loc_precinct', bg_apt: 'loc_apt', bg_club: 'loc_club', bg_ending: 'loc_apt' };
+  ART.has = (k) => !!(ART.list && ART.list[k]);
+  ART.url = (k0) => { const key = !ART.has(k0) && ALIAS[k0] && ART.has(ALIAS[k0]) ? ALIAS[k0] : k0; return ART.url0(key); };
+  ART.url0 = (key) => (ART.list && ART.list[key] ? `${ART.base}${ART.list[key]}?v=${CONFIG.version}` : ART.cache[key] || (ART.cache[key] = key.startsWith('p_') ? paintPortrait(key) : paintBg(key)));
 
   // палитры эскизов: [верх, низ, неон]
   const PAL = {
@@ -320,11 +324,12 @@
       const key = `${S.loc}|${this.artReady ? 1 : 0}`;
       if (this._isoKey !== key) {
         const newLoc = !this._isoKey || this._isoKey.split('|')[0] !== S.loc; this._isoKey = key;
+        const A = L.art, paint = A && ART.list && ART.list[A.img] ? { ...A, url: ART.url(A.img) } : null;
         R.setLoc(S.loc, L, L.hot.map((H) => {
           const npc = H.talk === 'final' ? 'mark' : H.talk, p = npc ? this.C.people[npc] : null;
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
-        }));
-        if (newLoc) R.spawn();
+        }), paint);
+        if (newLoc || paint) R.spawn();
       }
       const box = this.q('.nr-hots');
       L.hot.forEach((H) => R.setVis(H.id, this.has(H.need)));
@@ -344,11 +349,13 @@
           if (this.S.ph === 'scene' && this.S.loc === loc && !this.S.dlg) this.ask('hot', { id: H.id });
         });
       }));
-      this.hotEls = [...box.querySelectorAll('.nr-hot')].map((b) => ({ b, a: R.hots[b.dataset.id].anchor }));
+      this.hotEls = [...box.querySelectorAll('.nr-hot')].map((b) => ({ b, id: b.dataset.id }));
       this.layoutFrame();
     }
     myWalk(x, z, cb) {
-      const R = this.room, [tx, tz] = R.walkTo(this.role, x, z, cb), p = R.P[this.role].pos;
+      const R = this.room, to = R.walkTo(this.role, x, z, cb), p = R.P[this.role].pos;
+      if (!to) { if (cb) cb(); return; } // туда не пройти (мебель, край) — действуем с места
+      const [tx, tz] = to;
       this.ctx.send({ a: 'pos', r: this.role, loc: this.S.loc, x: p.x, z: p.y, tx, tz }); this._hb = 0;
     }
     onPos(d) {
@@ -370,7 +377,8 @@
         const W = innerWidth, top = R.port ? 150 : 100;
         const put = [];
         for (const o of this.hotEls) {
-          const [x0, y0] = R.project(o.a); if (!o.w) { o.w = o.b.offsetWidth / 2 + 6; o.hh = o.b.offsetHeight + 2; } // метка не уходит за край экрана
+          const [x0, y0] = R.hotXY(o.id); if (!o.w) { o.w = o.b.offsetWidth / 2 + 6; o.hh = o.b.offsetHeight + 2; } // метка не уходит за край экрана
+          const off = x0 < -10 || x0 > W + 10 || y0 > innerHeight + 10 || y0 < 40; o.b.style.visibility = off ? 'hidden' : ''; if (off) continue; // точка за краем экрана
           const x = Math.max(o.w, Math.min(W - o.w, x0)); let y = Math.max(top, y0);
           // метки не налезают друг на друга: сдвигаем вверх
           for (let k = 0; k < 4; k++) { const hit = put.find((q) => Math.abs(q.x - x) < q.w + o.w - 8 && Math.abs(q.y - y) < o.hh); if (!hit) break; y = hit.y - o.hh; }

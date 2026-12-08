@@ -49,10 +49,15 @@ window.NoirRoom = (() => {
       if (p.cur && p.acts[p.cur]) a.crossFadeFrom(p.acts[p.cur], 0.25, false);
       p.cur = name;
     }
-    spawn() { for (const r in this.P) this.place(r, SPAWN[r][0], SPAWN[r][1], Math.PI); this.camC.set(0, 0.9, 2.5); }
+    spawn() {
+      const pt = this.pt;
+      for (const r in this.P) { const q = pt && (pt.spawn && pt.spawn[r] ? pt.spawn[r] : [pt.IW / 2, pt.IH * 0.8]), sp = pt ? this.img2w(q[0], q[1]) || this.img2w(q[0], q[1], true) : SPAWN[r]; this.place(r, sp[0], sp[1], Math.PI); }
+      this.camC.set(0, 0.9, 2.5); if (pt) pt.pan = null;
+    }
     place(role, x, z, face) { const p = this.P[role]; p.pos.set(x, z); p.tgt = null; p.cb = null; if (face != null) p.face = p.rot = face; }
     walkTo(role, x, z, cb) {
-      const p = this.P[role]; x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ);
+      const p = this.P[role];
+      if (this.pt) { const c = this.clampPaint(x, z); if (!c) return null; [x, z] = c; } else { x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ); }
       p.tgt = new THREE.Vector2(x, z); p.cb = cb || null;
       if (p.pos.distanceTo(p.tgt) < 0.08) this.arrive(p);
       return [x, z];
@@ -70,7 +75,9 @@ window.NoirRoom = (() => {
       x = clamp(x, -RW / 2 + 0.05, RW / 2 - 0.8); z = clamp(z, -RD / 2 + 0.05, RD / 2 - 0.8);
       return { x, z, y, wall };
     }
-    setLoc(id, L, hots) {
+    setLoc(id, L, hots, paint) {
+      this.pt = null; this.scene.background = paint ? null : new THREE.Color('#05050b'); // поверх картинки фон сцены не рисуем
+      if (paint) return this.setPaint(id, L, hots, paint);
       const T = THREE; this.dispWorld(); const w = (this.world = new T.Group()); this.scene.add(w); this.hots = {}; this.locId = id;
       const R = rng(id), neon = new T.Color(L.c), neonS = L.c;
       this.fill.color.set(neonS); this.glow.color.set(['#5ee7ff', '#ff5ec8', '#ffd36b'][Math.floor(R() * 3)]);
@@ -191,15 +198,17 @@ window.NoirRoom = (() => {
     }
     zoomBy(f) { this.zoom = clamp(this.zoom * f, 0.75, 1.6); this.resize(this.W, this.H); }
     pick(cx, cy) {
+      if (this.pt) { const pt = this.pt; return this.img2w((cx - pt.ox) / pt.s, (cy - pt.oy) / pt.s); }
       this.v2.set((cx / this.W) * 2 - 1, -(cy / this.H) * 2 + 1); this.ray.setFromCamera(this.v2, this.cam);
       const p = this.ray.ray.intersectPlane(this.plane, this.tmp); if (!p) return null;
       if (Math.abs(p.x) > RW / 2 || Math.abs(p.z) > RD / 2) return null;
       return [p.x, p.z];
     }
-    project(v) { const p = this.tmp.copy(v).project(this.cam); return [((p.x + 1) / 2) * this.W, ((1 - p.y) / 2) * this.H]; }
+    project(v) { const p = this.tmp.copy(v).project(this.pt ? this.pcam : this.cam); return [((p.x + 1) / 2) * this.W, ((1 - p.y) / 2) * this.H]; }
 
     // ---------- Кадр ----------
     update(dt, t, me, focus, dlgSide) {
+      this.t = t;
       for (const role in this.P) {
         const p = this.P[role];
         if (p.tgt) {
@@ -219,6 +228,7 @@ window.NoirRoom = (() => {
         if (H.gem) { H.gem.rotation.y = t * 1.6; H.gem.position.y += Math.sin(t * 2.2 + H.anchor.x) * 0.0015; if (!H.done) H.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.12); }
         if (H.bill) { H.bill.rotation.y = Math.PI / 4; }
       }
+      if (this.pt) { this.panPaint(dt, me, focus, dlgSide); return; }
       // камера: следует за своим игроком; в диалоге — на собеседника, сдвиг от панели диалога
       const P = this.P[me]; const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
       const fw = focus ? 0.85 : this.port ? 0.75 : 0.4; // насколько камера держится за игроком, а не за центром комнаты
@@ -234,7 +244,99 @@ window.NoirRoom = (() => {
       this.cam.position.addScaledVector(right, (this.cam.right - this.cam.left) * this.sh[0]).addScaledVector(up, (this.cam.top - this.cam.bottom) * this.sh[1]);
       this.cam.updateMatrixWorld();
     }
-    render() { this.r.render(this.scene, this.cam); }
+    render() {
+      if (!this.pt) { this.r.render(this.scene, this.cam); return; }
+      const r = this.r; r.autoClear = false; r.clear(); r.render(this.bgScene, this.bgCam); r.clearDepth(); r.render(this.scene, this.pcam); r.autoClear = true;
+    }
+    // экранные координаты метки точки
+    hotXY(id) {
+      const H = this.hots[id], pt = this.pt; if (!H) return [-999, -999];
+      if (pt && H.img) return [H.img[0] * pt.s + pt.ox, H.img[1] * pt.s + pt.oy];
+      return this.project(H.anchor);
+    }
+
+    // ================= Нарисованная локация (изометрия из GPT) =================
+    // Пол на картинке задан четырьмя углами: B — дальний, R — правый, F — ближний, L — левый.
+    // Пол комнаты (x вдоль B→R, z вдоль B→L) переводится в пиксели картинки гомографией,
+    // высота — вверх на ppm пикселей за метр (с той же перспективой). Герои — 3D поверх картинки.
+    setPaint(id, L, hots, P) {
+      const T = THREE; this.dispWorld(); const w = (this.world = new T.Group()); this.scene.add(w); this.hots = {}; this.locId = id;
+      const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const pt = (this.pt = { ...P, IW: P.size ? P.size[0] : 1536, IH: P.size ? P.size[1] : 1024, s: 1, ox: 0, oy: 0, pan: null });
+      pt.W = d(P.B, P.R) / P.ppm; pt.D = d(P.B, P.L) / P.ppm;
+      // квадрат (u,v) → четырёхугольник (Heckbert): B=(0,0) R=(1,0) F=(1,1) L=(0,1)
+      const [x0, y0] = P.B, [x1, y1] = P.R, [x2, y2] = P.F, [x3, y3] = P.L;
+      const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1;
+      const g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+      const Hq = new T.Matrix3().set(x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1);
+      const S = new T.Matrix3().set(1 / pt.W, 0, 0.5, 0, 1 / pt.D, 0.5, 0, 0, 1);
+      pt.H = new T.Matrix3().multiplyMatrices(Hq, S); pt.Hi = pt.H.clone().invert();
+      this.pcam = new T.Camera(); this.pcam.matrixAutoUpdate = false;
+      // фон: картинка на плоскости в экранных координатах
+      this.bgScene = this.bgScene || new T.Scene(); this.bgCam = this.bgCam || new T.OrthographicCamera(0, 1, 1, 0, -1, 1);
+      if (!this.bgMesh) { this.bgMesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#ffffff' })); this.bgScene.add(this.bgMesh); this.bgScene.background = new T.Color('#05050b'); }
+      new T.TextureLoader().load(P.url, (tx) => { if (this.pt !== pt) { tx.dispose(); return; } if (this.bgMesh.material.map) this.bgMesh.material.map.dispose(); this.bgMesh.material.map = tx; this.bgMesh.material.needsUpdate = true; });
+      this.hemi.color.set('#ffe2c8'); this.hemi.intensity = 0.85; this.fill.color.set(L.c);
+      hots.forEach((hh) => {
+        const H = { h: hh, g: new T.Group() }; w.add(H.g);
+        const at = P.at && P.at[hh.id], st = P.st && P.st[hh.id], ft = P.feet && P.feet[hh.id];
+        if (hh.kind === 'talk' && ft && !(P.hide || []).includes(hh.npc)) {
+          const [fx, fz] = this.img2w(ft[0], ft[1], true);
+          const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, color: '#eeeaf0' })); m.frustumCulled = false;
+          const fit = (tex) => { const im = tex.image, hgt = 1.8; m.scale.set(hgt * (im.width / im.height), hgt, 1); m.position.set(fx, hgt / 2, fz); m.material.map = tex; m.material.needsUpdate = true; };
+          m.scale.set(0.001, 0.001, 1); this.npcTex(hh.npc, hh.color, fit); H.g.add(m); H.bill = m;
+          const sh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(fx, 0.01, fz); sh.frustumCulled = false; H.g.add(sh);
+          H.anchor = new T.Vector3(fx, 2.05, fz); H.look = [fx, fz];
+          H.stand = st ? this.img2w(st[0], st[1], true) : [fx + 0.7, fz + 0.7];
+        } else {
+          H.img = at || [pt.IW / 2, pt.IH / 2];
+          H.look = this.img2w(H.img[0], H.img[1], true);
+          H.stand = st ? this.img2w(st[0], st[1], true) : H.look;
+          H.anchor = new T.Vector3(H.look[0], 1, H.look[1]);
+        }
+        this.hots[hh.id] = H;
+      });
+    }
+    // пиксель картинки → точка на полу (x, z); free — без ограничения краями
+    img2w(ix, iy, free) {
+      const pt = this.pt, v = new THREE.Vector3(ix, iy, 1).applyMatrix3(pt.Hi); const x = v.x / v.z, z = v.y / v.z;
+      if (free) return [x, z];
+      return this.clampPaint(x, z);
+    }
+    w2img(x, z, y = 0) { const pt = this.pt, v = new THREE.Vector3(x, z, 1).applyMatrix3(pt.H); return [v.x / v.z, (v.y - pt.ppm * y) / v.z]; }
+    clampPaint(x, z) {
+      const pt = this.pt, m = 0.25;
+      x = clamp(x, -pt.W / 2 + m, pt.W / 2 - m); z = clamp(z, -pt.D / 2 + m, pt.D / 2 - m);
+      const [ix, iy] = this.w2img(x, z);
+      if (ix < 30 || ix > pt.IW - 30 || iy > pt.IH - 12 || iy < 0) return null; // за краем картинки
+      if (pt.block && pt.block.some(([a, b, c, d]) => ix > a && ix < c && iy > b && iy < d)) return null; // мебель
+      return [x, z];
+    }
+    panPaint(dt, me, focus, side) {
+      const pt = this.pt, SW = this.W, SH = this.H, P = this.P[me];
+      // на телефоне стоя картинка видна шире (сверху и снизу — тёмные поля под шапку и панели)
+      const s = (this.port ? (SH / pt.IH) * 0.86 * this.zoom : Math.max(SW / pt.IW, SH / pt.IH) * Math.min(1.25, this.zoom)); pt.s = s;
+      const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
+      const [ix, iy] = this.w2img(tx, tz, 0.9);
+      let ox = SW / 2 - ix * s - (side ? side[0] * SW : 0), oy = SH / 2 - iy * s + (side ? side[1] * SH : 0);
+      // картинка меньше экрана — по центру, больше — двигается за героем, но не открывает пустоту
+      const fitC = (o, S, I) => (I < S ? (S - I) / 2 : clamp(o, S - I, 0));
+      ox = fitC(ox, SW, pt.IW * s); oy = fitC(oy, SH, pt.IH * s);
+      if (!pt.pan) pt.pan = [ox, oy]; const k = Math.min(1, dt * 3); pt.pan[0] += (ox - pt.pan[0]) * k; pt.pan[1] += (oy - pt.pan[1]) * k;
+      pt.ox = pt.pan[0]; pt.oy = pt.pan[1];
+      // фон
+      const bw = (pt.IW * s) / SW, bh = (pt.IH * s) / SH; this.bgMesh.scale.set(bw, bh, 1); this.bgMesh.position.set(pt.ox / SW + bw / 2, 1 - (pt.oy / SH + bh / 2), 0);
+      // проекция мира в экран: гомография пола + высота
+      const H = pt.H.elements; // по столбцам: [0]=h00 [3]=h01 [6]=h02 / [1]=h10 [4]=h11 [7]=h12 / [2]=h20 [5]=h21 [8]=h22
+      const ax = (2 * s) / SW, kx = (2 * pt.ox) / SW - 1, ay = (2 * s) / SH, ky = 1 - (2 * pt.oy) / SH;
+      const M = this.pcam.projectionMatrix;
+      M.set(ax * H[0] + kx * H[2], 0, ax * H[3] + kx * H[5], ax * H[6] + kx * H[8],
+        -ay * H[1] + ky * H[2], ay * pt.ppm, -ay * H[4] + ky * H[5], -ay * H[7] + ky * H[8],
+        -0.45 / pt.W, 0, -0.45 / pt.D, 0,
+        H[2], 0, H[5], H[8]);
+      this.pcam.projectionMatrixInverse.copy(M).invert();
+      this.pcam.matrixWorld.identity(); this.pcam.matrixWorldInverse.identity();
+    }
     dispose() {
       this.dead = true; this.dispWorld();
       this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
