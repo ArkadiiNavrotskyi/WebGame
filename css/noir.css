@@ -215,3 +215,19 @@
   .nr-dlg { width: 100%; top: auto; height: 64%; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.15); background: rgba(6, 6, 12, 0.96); padding-left: 14px; }
   .nr-tb span { display: none; }
 }
+
+/* ---------- 3D-комната (изометрия) ---------- */
+#gameui > .nr.iso.ph-scene, #gameui > .nr.ph-map { pointer-events: none; }
+.nr.iso.ph-scene > .nr-top, .nr.iso.ph-scene > .nr-dlg, .nr.iso.ph-scene > .nr-note, .nr.iso.ph-scene > .nr-board, .nr.iso.ph-scene > .nr-ov, .nr.iso.ph-scene > .nr-role { pointer-events: auto; }
+.nr.iso .nr-view { background: transparent; pointer-events: none; }
+.nr.iso .nr-bg, .nr.iso .nr-bigp { display: none !important; }
+.nr.iso .nr-vig { background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(2, 2, 8, 0.6) 100%), linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 14%); }
+.nr.iso .nr-hot { pointer-events: auto; transform: translate(-50%, -100%); gap: 2px; }
+.nr.iso .nr-hot i { width: 18px; height: 18px; border-width: 2px; order: 2; }
+.nr.iso .nr-hot span { font-size: 14px; padding: 4px 8px; }
+.nr.iso .nr-hot.talk span { border-width: 2px; }
+.nr.iso .nr-rain { opacity: 0.45; }
+.nr-tap { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid #fff; border-radius: 50%; pointer-events: none; z-index: 3; animation: nrTap 0.6s ease-out forwards; }
+@keyframes nrTap { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (max-height: 520px) { .nr.iso .nr-hot span { font-size: 13px; padding: 3px 7px; } }
+@media (orientation: portrait) { .nr.iso .nr-hot span { font-size: 15px; } }

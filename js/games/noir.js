@@ -84,7 +84,7 @@
       { id: 'det', name: 'Детектив', icon: '🕵️', desc: 'Видит то, что оставили вещи. Сканер, логика и напор. Лучше играть с компьютера.', ctrl: { pc: 'мышь: осмотр, диалоги, город', touch: 'касания' } },
       { id: 'emp', name: 'Нейроэмпат', icon: '🔮', desc: 'Слышит то, что оставили люди: эхо чувств, ложь, страх. Обаяние и интуиция.', ctrl: { pc: 'мышь', touch: 'касания — всё крупно' } },
     ],
-    landscape: true,
+    landscape: false,
     rules: [
       'Дело №1 «Девушка, которая забыла дождь». Около часа. Прогресс сохраняется.',
       'У каждого свои навыки и <b>свои внутренние голоса</b>: их подсказки видишь только ты. Рассказывай о них второму!',
@@ -121,6 +121,7 @@
       if (d.a === 'S') this.apply(d.S);
       else if (d.a === 'ev') this.onEv(d.e);
       else if (d.a === 'act' && this.ctx.isHost) this.act(d);
+      else if (d.a === 'pos') this.onPos(d);
     }
     has(need) {
       if (!need) return true; const S = this.S;
@@ -312,7 +313,77 @@
     }
 
     // ---------- Сцена ----------
+    isoOn() { return !!(this.room && this.ready3 && this.S && this.S.ph === 'scene'); }
+    // 3D-комната: метки над предметами, ходьба к точке, затем действие
+    renderIso(L) {
+      const S = this.S, R = this.room; this.el.classList.add('iso');
+      const key = `${S.loc}|${this.artReady ? 1 : 0}`;
+      if (this._isoKey !== key) {
+        const newLoc = !this._isoKey || this._isoKey.split('|')[0] !== S.loc; this._isoKey = key;
+        R.setLoc(S.loc, L, L.hot.map((H) => {
+          const npc = H.talk === 'final' ? 'mark' : H.talk, p = npc ? this.C.people[npc] : null;
+          return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
+        }));
+        if (newLoc) R.spawn();
+      }
+      const box = this.q('.nr-hots');
+      L.hot.forEach((H) => R.setVis(H.id, this.has(H.need)));
+      box.innerHTML = L.hot.filter((H) => this.has(H.need)).map((H) => {
+        const cls = H.go ? 'go' : H.talk ? 'talk' : H.r;
+        const done = !H.go && !H.talk && (H.r === '*' ? S.I[`${S.loc}.${H.id}.${this.role}`] : S.I[`${S.loc}.${H.id}.${H.r}`]);
+        R.setDone(H.id, !!done);
+        const mine = H.r === '*' || H.r === this.role;
+        return `<button class="nr-hot ${cls}${done ? ' done' : ''}${mine ? '' : ' theirs'}" data-id="${H.id}"><i></i><span>${H.talk ? '💬 ' : H.go ? '🚪 ' : !mine ? ROLE[H.r].ic + ' ' : ''}${esc(H.t)}</span></button>`;
+      }).join('');
+      box.querySelectorAll('.nr-hot').forEach((bt) => (bt.onclick = () => {
+        const H = L.hot.find((x) => x.id === bt.dataset.id);
+        if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { SFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
+        SFX.play('click'); const RH = R.hots[H.id], loc = S.loc;
+        this.myWalk(RH.stand[0], RH.stand[1], () => {
+          R.faceTo(this.role, RH.look[0], RH.look[1]);
+          if (this.S.ph === 'scene' && this.S.loc === loc && !this.S.dlg) this.ask('hot', { id: H.id });
+        });
+      }));
+      this.hotEls = [...box.querySelectorAll('.nr-hot')].map((b) => ({ b, a: R.hots[b.dataset.id].anchor }));
+      this.layoutFrame();
+    }
+    myWalk(x, z, cb) {
+      const R = this.room, [tx, tz] = R.walkTo(this.role, x, z, cb), p = R.P[this.role].pos;
+      this.ctx.send({ a: 'pos', r: this.role, loc: this.S.loc, x: p.x, z: p.y, tx, tz }); this._hb = 0;
+    }
+    onPos(d) {
+      const R = this.room; if (!R || !this.S || d.loc !== this.S.loc || d.r === this.role) return;
+      const p = R.P[d.r], far = Math.hypot(p.pos.x - d.x, p.pos.y - d.z);
+      if (far > 1.6) R.place(d.r, d.x, d.z);
+      if (d.tx != null) R.walkTo(d.r, d.tx, d.tz); else if (!p.tgt && far > 0.3) R.walkTo(d.r, d.x, d.z);
+    }
+    tapFx(x, y) { const t = h('<div class="nr-tap"></div>'); t.style.left = `${x}px`; t.style.top = `${y}px`; this.el.appendChild(t); setTimeout(() => t.remove(), 600); }
+    drawIso(dt, t) {
+      const R = this.room, S = this.S; let focus = null, side = null;
+      if (S.dlg) {
+        const H = this.C.locs[S.loc].hot.find((x) => x.talk === S.dlg.npc), RH = H && R.hots[H.id];
+        if (RH) { focus = RH.look; ['det', 'emp'].forEach((r) => { if (!R.P[r].tgt) R.faceTo(r, focus[0], focus[1]); }); }
+        side = R.port ? [0, -0.26] : [0.21, 0];
+      } else if (R.port) side = [0, 0.1]; // на телефоне сцена чуть ниже: сверху шапка
+      R.update(dt, t, this.role, focus, side); R.render();
+      if (this.hotEls) {
+        const W = innerWidth, top = R.port ? 150 : 100;
+        const put = [];
+        for (const o of this.hotEls) {
+          const [x0, y0] = R.project(o.a); if (!o.w) { o.w = o.b.offsetWidth / 2 + 6; o.hh = o.b.offsetHeight + 2; } // метка не уходит за край экрана
+          const x = Math.max(o.w, Math.min(W - o.w, x0)); let y = Math.max(top, y0);
+          // метки не налезают друг на друга: сдвигаем вверх
+          for (let k = 0; k < 4; k++) { const hit = put.find((q) => Math.abs(q.x - x) < q.w + o.w - 8 && Math.abs(q.y - y) < o.hh); if (!hit) break; y = hit.y - o.hh; }
+          put.push({ x, y, w: o.w });
+          o.b.style.left = `${x}px`; o.b.style.top = `${y}px`;
+        }
+      }
+      // раз в 2 секунды — где я стою (на случай потерянного сообщения)
+      this._hb = (this._hb || 0) + dt;
+      if (this._hb > 2) { this._hb = 0; const p = R.P[this.role]; if (!p.tgt) this.ctx.send({ a: 'pos', r: this.role, loc: S.loc, x: p.pos.x, z: p.pos.y }); }
+    }
     renderScene(big) {
+      if (this.room && this.ready3) return this.renderIso(this.C.locs[this.S.loc]);
       const S = this.S, L = this.C.locs[S.loc], img = this.q('.nr-bg'), url = ART.url(L.bg);
       if (img.dataset.k !== L.bg + (this.artReady ? 1 : 0)) { img.dataset.k = L.bg + (this.artReady ? 1 : 0); img.classList.remove('in'); img.onload = () => img.classList.add('in'); img.src = url; }
       const box = this.q('.nr-hots');
@@ -333,7 +404,9 @@
     }
     layoutFrame() {
       // сцена 16:9 «cover»: точки привязаны к картинке, а не к экрану
-      const f = this.q('.nr-frame'), W = innerWidth, H = innerHeight; let w = W, hh = (W * 9) / 16; if (hh < H) { hh = H; w = (H * 16) / 9; }
+      const f = this.q('.nr-frame'), W = innerWidth, H = innerHeight;
+      if (this.room && this.ready3) { f.style.cssText = 'left:0;top:0;width:100%;height:100%'; return; }
+      let w = W, hh = (W * 9) / 16; if (hh < H) { hh = H; w = (H * 16) / 9; }
       const fl = (W - w) / 2, ft = (H - hh) / 2;
       f.style.width = `${w}px`; f.style.height = `${hh}px`; f.style.left = `${fl}px`; f.style.top = `${ft}px`;
       // на узком экране края картинки обрезаны — точки не должны уходить за экран
@@ -379,7 +452,10 @@
         box.style.setProperty('--npc', P.c);
       }
       const fresh = this.logN > 0 || Dl.log.length <= 3;
-      for (; this.logN < Dl.log.length; this.logN++) log.appendChild(this.logLine(Dl.log[this.logN], fresh));
+      for (; this.logN < Dl.log.length; this.logN++) {
+        const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh));
+        if (fresh && this.room && (e.s === 'det' || e.s === 'emp')) this.room.talk(e.s, 2.6);
+      }
       log.scrollTop = log.scrollHeight;
       this.renderChk(); this.renderOpts();
     }
@@ -596,11 +672,35 @@
         SFX.play('pop'); this.sel = id; this.renderMapUI();
       }));
       cv.addEventListener('wheel', (this._wh = (e) => { if (this.S && this.S.ph === 'map') { this.orb.tr = Math.max(28, Math.min(70, this.orb.tr + e.deltaY * 0.03)); this.orb.ty = this.orb.tr; } }), { passive: true });
+      // изометрическая комната с живыми игроками (если что-то не так — остаётся 2D-сцена)
+      try {
+        this.room = new NoirRoom({ renderer: r, touch, artUrl: (k) => ART.url(k), hasArt: (k) => !!(ART.list && ART.list[k]) });
+        let pd = null; const touches = new Map(); let pinch = 0;
+        const gap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+        cv.addEventListener('pointerdown', (this._rpd = (e) => {
+          if (!this.isoOn()) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touches.size === 2) { pinch = gap(); pd = null; } else if (touches.size === 1) pd = { x: e.clientX, y: e.clientY };
+        }));
+        // два пальца — приблизить/отдалить комнату
+        cv.addEventListener('pointermove', (this._rpm = (e) => {
+          if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touches.size === 2 && pinch) { const g2 = gap(); this.room.zoomBy(g2 / pinch); pinch = g2; }
+        }));
+        cv.addEventListener('pointercancel', (this._rpc = (e) => { touches.delete(e.pointerId); pinch = 0; }));
+        cv.addEventListener('pointerup', (this._rpu = (e) => {
+          touches.delete(e.pointerId); if (touches.size < 2) pinch = 0;
+          const p = pd; pd = null; if (!p || !this.isoOn() || this.S.dlg || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
+          const at = this.room.pick(e.clientX, e.clientY); if (!at) return;
+          this.myWalk(at[0], at[1]); this.tapFx(e.clientX, e.clientY);
+        }));
+        cv.addEventListener('wheel', (this._rwh = (e) => { if (this.isoOn()) this.room.zoomBy(e.deltaY > 0 ? 0.92 : 1.08); }), { passive: true });
+      } catch (e) { console.warn('комната', e); this.room = null; }
       this._resize = () => this.resize(); addEventListener('resize', this._resize); this.resize();
       this.ready3 = true;
+      if (this.S && this.S.ph === 'scene') this.render(true);
     }
     resize() {
-      if (this.renderer) { const w = innerWidth, hh = innerHeight; this.renderer.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.fov = hh < 500 ? 56 : 48; this.cam.updateProjectionMatrix(); }
+      if (this.renderer) { const w = innerWidth, hh = innerHeight; this.renderer.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.fov = hh < 500 ? 56 : w / hh < 0.9 ? 80 : 48; this.cam.updateProjectionMatrix(); if (this.room) this.room.resize(w, hh); }
       if (this.S && this.S.ph === 'scene') this.layoutFrame();
       const c = this.rainCv; if (c) { const d = Math.min(devicePixelRatio || 1, 1.5); c.width = innerWidth * d; c.height = innerHeight * d; }
     }
@@ -615,10 +715,10 @@
         const log = this.q('.nr-log'); log.scrollTop = log.scrollHeight;
       }
       if (!S) return;
-      const cv = this.ctx.canvas, map = S.ph === 'map' && this.ready3;
-      cv.style.visibility = map ? 'visible' : 'hidden';
+      const cv = this.ctx.canvas, map = S.ph === 'map' && this.ready3, iso = this.isoOn();
+      cv.style.visibility = map || iso ? 'visible' : 'hidden';
       if (map) this.draw3d(dt, t);
-      else if (S.ph === 'scene') this.drawRain(dt, t);
+      else if (S.ph === 'scene') { if (iso) this.drawIso(dt, t); this.drawRain(dt, t); }
     }
     draw3d(dt, t) {
       const O = this.orb, S = this.S;
@@ -675,6 +775,8 @@
       const cv = this.ctx.canvas; cv.style.visibility = '';
       if (this._pd) cv.removeEventListener('pointerdown', this._pd);
       if (this._wh) cv.removeEventListener('wheel', this._wh);
+      if (this._rpd) { cv.removeEventListener('pointerdown', this._rpd); cv.removeEventListener('pointerup', this._rpu); cv.removeEventListener('pointermove', this._rpm); cv.removeEventListener('pointercancel', this._rpc); cv.removeEventListener('wheel', this._rwh); }
+      if (this.room) this.room.dispose();
       if (this.renderer) {
         this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); }); });
         this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss();
