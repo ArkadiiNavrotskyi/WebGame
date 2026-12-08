@@ -75,6 +75,7 @@ window.NoirRoom = (() => {
     setLoc(id, L, hots, paint) {
       this.pt = null; this.scene.background = paint ? null : new THREE.Color('#05050b'); // поверх картинки фон сцены не рисуем
       if (paint) return this.setPaint(id, L, hots, paint);
+      if (this.fx) { this.fx.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.fx = null; }
       const T = THREE; this.dispWorld(); const w = (this.world = new T.Group()); this.scene.add(w); this.hots = {}; this.locId = id;
       const R = rng(id), neon = new T.Color(L.c), neonS = L.c;
       this.fill.color.set(neonS); this.glow.color.set(['#5ee7ff', '#ff5ec8', '#ffd36b'][Math.floor(R() * 3)]);
@@ -264,7 +265,7 @@ window.NoirRoom = (() => {
     }
     render() {
       if (!this.pt) { this.r.render(this.scene, this.cam); return; }
-      const r = this.r; r.autoClear = false; r.clear(); r.render(this.bgScene, this.bgCam); r.clearDepth(); r.render(this.scene, this.pcam); r.autoClear = true;
+      const r = this.r; r.autoClear = false; r.clear(); r.render(this.bgScene, this.bgCam); r.clearDepth(); r.render(this.scene, this.pcam); if (this.fx) r.render(this.fx.scene, this.bgCam); r.autoClear = true;
     }
     // экранные координаты метки точки
     hotXY(id) {
@@ -293,7 +294,8 @@ window.NoirRoom = (() => {
       // фон: картинка на плоскости в экранных координатах
       this.bgScene = this.bgScene || new T.Scene(); this.bgCam = this.bgCam || new T.OrthographicCamera(0, 1, 1, 0, -1, 1);
       if (!this.bgMesh) { this.bgMesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#ffffff' })); this.bgScene.add(this.bgMesh); this.bgScene.background = new T.Color('#05050b'); }
-      new T.TextureLoader().load(P.url, (tx) => { if (this.pt !== pt) { tx.dispose(); return; } if (this.bgMesh.material.map) this.bgMesh.material.map.dispose(); this.bgMesh.material.map = tx; this.bgMesh.material.needsUpdate = true; });
+      new T.TextureLoader().load(P.url, (tx) => { if (this.pt !== pt) { tx.dispose(); return; } if (this.bgMesh.material.map) this.bgMesh.material.map.dispose(); this.bgMesh.material.map = tx; this.bgMesh.material.needsUpdate = true; if (this.fx) this.fx.setMap(tx); });
+      this.setFx(P);
       this.hemi.color.set('#ffe2c8'); this.hemi.intensity = 0.85; this.fill.color.set(L.c);
       hots.forEach((hh) => {
         const H = { h: hh, g: new T.Group() }; w.add(H.g);
@@ -327,7 +329,7 @@ window.NoirRoom = (() => {
       x = clamp(x, -pt.W / 2 + m, pt.W / 2 - m); z = clamp(z, -pt.D / 2 + m, pt.D / 2 - m);
       const [ix, iy] = this.w2img(x, z);
       if (ix < 30 || ix > pt.IW - 30 || iy > pt.IH - 12 || iy < 0) return null; // за краем картинки
-      if (pt.block && pt.block.some(([a, b, c, d]) => ix > a && ix < c && iy > b && iy < d)) return null; // мебель
+      if (pt.block && pt.block.some((b) => (typeof b[0] === 'number' ? ix > b[0] && ix < b[2] && iy > b[1] && iy < b[3] : inPoly(ix, iy, b)))) return null; // мебель: прямоугольник или контур на полу
       return [x, z];
     }
     panPaint(dt, me, focus, side) {
@@ -354,6 +356,98 @@ window.NoirRoom = (() => {
         H[2], 0, H[5], H[8]);
       this.pcam.projectionMatrixInverse.copy(M).invert();
       this.pcam.matrixWorld.identity(); this.pcam.matrixWorldInverse.identity();
+      if (this.fx) this.fxFrame(dt);
+    }
+
+    // ================= Объём и атмосфера нарисованной локации =================
+    // occ  — мебель: многоугольник в пикселях картинки + точка пола (base), по которой решается «кто ближе».
+    //        Кусок фона рисуется ПОВЕРХ героев с глубиной этой точки: кто стоит дальше — уходит за диван.
+    // lights — лампы: тёплое мерцающее свечение поверх сцены и подсветка героев рядом.
+    // rain  — окна: струйки дождя по стеклу (только на светлых синих пикселях — фигуры не задевает).
+    setFx(P) {
+      const T = THREE, pt = this.pt;
+      if (this.fx) { this.fx.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.uniforms && o.material.uniforms.mask) o.material.uniforms.mask.value.dispose(); o.material.dispose(); } }); this.fx = null; }
+      if (!P.occ && !P.lights && !P.rain) return;
+      const fx = (this.fx = { scene: new T.Scene(), occ: [], lights: [], rain: [], motes: null, t: 0 });
+      const VS = `uniform vec4 uRect; uniform vec4 uUV; uniform float uZ; varying vec2 vUv; varying vec2 vM;
+        void main() { vec2 t = position.xy + 0.5; vM = t; vUv = mix(uUV.xy, uUV.zw, t); gl_Position = vec4(mix(uRect.xy, uRect.zw, t), uZ, 1.0); }`;
+      const maskTex = (poly, bb, k) => this.canvasTex(Math.max(2, Math.round((bb[2] - bb[0]) * k)), Math.max(2, Math.round((bb[3] - bb[1]) * k)), (g) => {
+        g.fillStyle = '#fff'; g.beginPath(); poly.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo']((x - bb[0]) * k, (y - bb[1]) * k)); g.closePath(); g.fill();
+      });
+      const bbox = (poly) => [Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))];
+      const quad = (poly, frag, extra, opts) => {
+        const bb = bbox(poly), u = { map: { value: null }, mask: { value: maskTex(poly, bb, 0.5) }, uRect: { value: new T.Vector4() }, uUV: { value: new T.Vector4(bb[0] / pt.IW, 1 - bb[3] / pt.IH, bb[2] / pt.IW, 1 - bb[1] / pt.IH) }, uZ: { value: 0 }, uT: { value: 0 }, uRes: { value: new T.Vector2(pt.IW, pt.IH) }, ...extra };
+        const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: frag, transparent: true, depthWrite: false, ...opts }));
+        m.frustumCulled = false; fx.scene.add(m); return { m, u, bb };
+      };
+      const OCC = `uniform sampler2D map; uniform sampler2D mask; varying vec2 vUv; varying vec2 vM;
+        void main() { float a = texture2D(mask, vM).r; if (a < 0.5) discard; gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
+      (P.occ || []).forEach((o) => { const q = quad(o.poly, OCC, {}, { depthTest: true, depthFunc: T.LessEqualDepth, transparent: false }); q.m.renderOrder = 1; q.base = this.img2w(o.base[0], o.base[1], true); fx.occ.push(q); });
+      // дождь по стеклу: струйки + капли, только там, где за стеклом светлый синий город
+      const RAIN = `uniform sampler2D map; uniform sampler2D mask; uniform float uT; uniform vec2 uRes; varying vec2 vUv; varying vec2 vM;
+        float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+        void main() {
+          if (texture2D(mask, vM).r < 0.5) discard;
+          vec3 c = texture2D(map, vUv).rgb; float lum = dot(c, vec3(0.3, 0.55, 0.15));
+          float glass = smoothstep(0.0, 0.08, c.b - c.r) * smoothstep(0.12, 0.3, lum);
+          vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uRes;
+          float col = floor(p.x / 7.0), rnd = h(col);
+          float y = fract(p.y / uRes.y * (1.5 + rnd) - uT * (0.08 + rnd * 0.12) + rnd * 7.0);
+          float streak = smoothstep(0.0, 0.03, y) * (1.0 - smoothstep(0.03, 0.35, y)) * step(0.55, rnd) * (1.0 - abs(fract(p.x / 7.0) - 0.5) * 2.0);
+          vec2 cell = floor(p / 9.0); float d = h(cell.x * 13.0 + cell.y * 71.0);
+          float dot1 = step(0.93, d) * (1.0 - smoothstep(0.0, 2.2, length(fract(p / 9.0) * 9.0 - 4.5))) * (0.6 + 0.4 * sin(uT * 2.0 + d * 30.0));
+          float a = glass * (streak * 0.45 + dot1 * 0.6);
+          gl_FragColor = vec4(mix(c, vec3(0.85, 0.93, 1.0), 0.5) * a, 1.0);
+        }`;
+      (P.rain || []).forEach((poly) => { const q = quad(poly, RAIN, {}, { depthTest: false, blending: T.AdditiveBlending }); q.m.renderOrder = 2; fx.rain.push(q); });
+      // свет ламп: мягкое тёплое пятно, чуть дышит и мерцает
+      const glowTex = this.canvasTex(128, 128, (g) => { const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.35, 'rgba(255,255,255,0.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); });
+      fx.glowTex = glowTex;
+      (P.lights || []).forEach((L) => {
+        const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: L.c, transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false, opacity: L.k || 0.3 }));
+        m.renderOrder = 3; m.frustumCulled = false; fx.scene.add(m); fx.lights.push({ m, L, ph: Math.random() * 10 });
+      });
+      // пылинки в свете ламп
+      const N = (P.lights || []).length ? 70 : 0;
+      if (N) {
+        const pos = new Float32Array(N * 3), seed = [];
+        for (let i = 0; i < N; i++) { const L = P.lights[i % P.lights.length]; seed.push({ L, a: Math.random() * 6.28, d: Math.sqrt(Math.random()) * L.r * 0.8, y: Math.random(), sp: 0.15 + Math.random() * 0.3 }); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
+        const dotT = this.canvasTex(32, 32, (c) => { const rg = c.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,240,210,1)'); rg.addColorStop(1, 'rgba(255,240,210,0)'); c.fillStyle = rg; c.fillRect(0, 0, 32, 32); });
+        const pm = new T.Points(g, new T.PointsMaterial({ map: dotT, size: this.touch ? 4 : 5, sizeAttenuation: false, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthTest: false, depthWrite: false }));
+        pm.frustumCulled = false; pm.renderOrder = 4; fx.scene.add(pm); fx.motes = { pm, seed };
+      }
+      fx.setMap = (tx) => { this.bgTex = tx; fx.occ.concat(fx.rain).forEach((q) => (q.u.map.value = tx)); };
+      fx.tint = new T.Color(P.tint || '#f2eff6');
+    }
+    fxFrame(dt) {
+      const fx = this.fx, pt = this.pt, SW = this.W, SH = this.H, t = (fx.t += dt), T = THREE;
+      const ndc = (ix, iy) => [((ix * pt.s + pt.ox) / SW) * 2 - 1, 1 - ((iy * pt.s + pt.oy) / SH) * 2];
+      const rect = (q) => { const [a, b] = ndc(q.bb[0], q.bb[3]), [c, d] = ndc(q.bb[2], q.bb[1]); q.u.uRect.value.set(a, b, c, d); };
+      fx.occ.forEach((q) => { rect(q); q.u.uZ.value = this.tmp.set(q.base[0], 0, q.base[1]).project(this.pcam).z; q.m.visible = !!q.u.map.value; });
+      fx.rain.forEach((q) => { rect(q); q.u.uT.value = t; q.m.visible = !!q.u.map.value; });
+      const sx = (ix) => (ix * pt.s + pt.ox) / SW, sy = (iy) => 1 - (iy * pt.s + pt.oy) / SH;
+      fx.lights.forEach((o) => {
+        const L = o.L, fl = 1 + Math.sin(t * 1.3 + o.ph) * 0.06 + (L.flick ? (Math.sin(t * 23 + o.ph) * Math.sin(t * 7.1) > 0.85 ? -0.35 : 0) : 0);
+        o.m.material.opacity = (L.k || 0.3) * fl; o.m.position.set(sx(L.at[0]), sy(L.at[1]), 0); o.m.scale.set((L.r * 2 * pt.s) / SW, (L.r * 2 * pt.s) / SH, 1);
+      });
+      if (fx.motes) {
+        const a = fx.motes.pm.geometry.attributes.position;
+        fx.motes.seed.forEach((m, i) => {
+          m.y = (m.y + dt * m.sp * 0.08) % 1; const ang = m.a + Math.sin(t * 0.4 + i) * 0.4;
+          const ix = m.L.at[0] + Math.cos(ang) * m.d, iy = m.L.at[1] + Math.sin(ang) * m.d * 0.6 + (0.5 - m.y) * m.L.r * 0.9;
+          a.setXYZ(i, sx(ix), sy(iy), 0);
+        });
+        a.needsUpdate = true; fx.motes.pm.material.opacity = 0.45 + Math.sin(t * 0.7) * 0.1;
+      }
+      // герои подсвечены лампами рядом: темнее в углах, теплее у света
+      const lightAt = (x, z) => {
+        const [ix, iy] = this.w2img(x, z, 0.9), c = fx.tint.clone().multiplyScalar(pt.amb || 0.72);
+        (pt.lights || []).forEach((L) => { const d = Math.hypot(ix - L.at[0], (iy - L.at[1]) * 1.2) / (L.r * 1.6); if (d < 1) c.add(new T.Color(L.c).multiplyScalar((1 - d) * (1 - d) * (L.lit || 0.5))); });
+        return c;
+      };
+      for (const r in this.P) { const p = this.P[r]; if (p.bill) p.bill.material.color.copy(lightAt(p.pos.x, p.pos.y)); }
+      for (const id in this.hots) { const H = this.hots[id]; if (H.bill && H.look) H.bill.material.color.copy(lightAt(H.look[0], H.look[1])); }
     }
     dispose() {
       this.dead = true; this.dispWorld();
@@ -361,5 +455,6 @@ window.NoirRoom = (() => {
       this.shadowTex.dispose();
     }
   }
+  function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
   return Room;
 })();
