@@ -1,1 +1,18 @@
-{}
+{
+ "n_det": "n_det.png",
+ "n_emp": "n_emp.png",
+ "n_gleb": "n_gleb.png",
+ "n_kai": "n_kai.png",
+ "n_lina": "n_lina.png",
+ "n_mark": "n_mark.png",
+ "n_scholz": "n_scholz.png",
+ "n_tulip": "n_tulip.png",
+ "p_det": "p_det.jpg",
+ "p_emp": "p_emp.jpg",
+ "p_gleb": "p_gleb.jpg",
+ "p_kai": "p_kai.jpg",
+ "p_lina": "p_lina.jpg",
+ "p_mark": "p_mark.jpg",
+ "p_scholz": "p_scholz.jpg",
+ "p_tulip": "p_tulip.jpg"
+}

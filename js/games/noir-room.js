@@ -122,8 +122,10 @@ window.NoirRoom = (() => {
     addHot(w, h) {
       const T = THREE, col = new T.Color(RC[h.kind] || '#ffd36b'), H = { h, g: new T.Group() }; w.add(H.g); w = H.g;
       if (h.kind === 'talk') {
-        const tex = this.npcTex(h.npc, h.color, h.name);
-        const m = new T.Mesh(new T.PlaneGeometry(1.05, 2.05), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.02 })); m.position.set(h.x, 1.03, h.z); w.add(m); H.bill = m;
+        // плоская фигура в рост: вырезанный персонаж из GPT (n_<имя>) или силуэт; пропорции — по картинке
+        const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, color: '#e4e2ea' }));
+        const fit = (tex) => { const im = tex.image, hgt = 1.8; m.scale.set(hgt * (im.width / im.height), hgt, 1); m.position.set(h.x, hgt / 2, h.z); m.material.map = tex; m.material.needsUpdate = true; };
+        m.scale.set(0.001, 0.001, 1); this.npcTex(h.npc, h.color, fit); w.add(m); H.bill = m;
         const sh = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(h.x, 0.02, h.z); w.add(sh);
         H.anchor = new T.Vector3(h.x, 2.25, h.z);
       } else if (h.kind === 'go') {
@@ -158,11 +160,11 @@ window.NoirRoom = (() => {
     }
     setVis(id, on) { const H = this.hots[id]; if (H) H.g.visible = on; }
     setDone(id, done) { const H = this.hots[id]; if (!H || !H.gem) return; H.done = done; H.gem.material.opacity = done ? 0.35 : 1; H.gem.material.transparent = true; H.ring.visible = !done; }
-    npcTex(npc, color, name) {
+    npcTex(npc, color, done) {
       // нарисованный силуэт-«голограмма», пока нет вырезанного персонажа из GPT
       const key = `n_${npc}`;
-      if (this.o.hasArt(key)) { const t = new THREE.TextureLoader().load(this.o.artUrl(key)); return t; }
-      return this.canvasTex(256, 500, (g, W, H) => {
+      if (this.o.hasArt(key)) { new THREE.TextureLoader().load(this.o.artUrl(key), (t) => { t.anisotropy = 4; done(t); }); return; }
+      done(this.canvasTex(256, 500, (g, W, H) => {
         g.save(); g.translate(W / 2, 0);
         const body = new Path2D();
         body.ellipse(0, 68, 34, 42, 0, 0, Math.PI * 2);
@@ -172,7 +174,7 @@ window.NoirRoom = (() => {
         g.shadowColor = color; g.shadowBlur = 18; g.strokeStyle = color; g.lineWidth = 4; g.stroke(body); g.shadowBlur = 0;
         g.globalAlpha = 0.12; g.fillStyle = color; for (let y = 0; y < H; y += 6) g.fillRect(-90, y, 180, 2); g.globalAlpha = 1;
         g.restore();
-      });
+      }));
     }
     dispWorld() {
       if (!this.world) return; this.scene.remove(this.world);
@@ -215,7 +217,7 @@ window.NoirRoom = (() => {
       for (const id in this.hots) {
         const H = this.hots[id];
         if (H.gem) { H.gem.rotation.y = t * 1.6; H.gem.position.y += Math.sin(t * 2.2 + H.anchor.x) * 0.0015; if (!H.done) H.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.12); }
-        if (H.bill) { H.bill.quaternion.copy(this.cam.quaternion); H.bill.scale.y = 1 + Math.sin(t * 1.7 + H.anchor.x) * 0.008; }
+        if (H.bill) { H.bill.rotation.y = Math.PI / 4; }
       }
       // камера: следует за своим игроком; в диалоге — на собеседника, сдвиг от панели диалога
       const P = this.P[me]; const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
