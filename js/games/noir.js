@@ -76,7 +76,7 @@
     g.strokeStyle = col; g.lineWidth = 5; g.shadowColor = col; g.shadowBlur = 24;
     g.beginPath(); g.ellipse(W / 2, H * 0.4, W * 0.17, H * 0.15, 0, -1.3, 0.9); g.stroke();
     g.beginPath(); g.ellipse(W / 2, H * 1.02, W * 0.48, H * 0.36, 0, -1.15, -0.2); g.stroke(); g.shadowBlur = 0;
-    g.fillStyle = col; g.globalAlpha = 0.9; g.font = '600 40px "PT Mono", monospace'; g.textAlign = 'center';
+    g.fillStyle = col; g.globalAlpha = 0.9; g.font = '600 40px "Tektur", "Oxanium", sans-serif'; g.textAlign = 'center';
     g.fillText(who && who.n && !who.n.startsWith('{') ? who.n.toUpperCase() : key === 'p_det' ? 'ДЕТЕКТИВ' : 'НЕЙРОЭМПАТ', W / 2, H * 0.08 + 20);
     return c.toDataURL('image/jpeg', 0.85);
   }
@@ -266,9 +266,9 @@
         <div class="nr-top">
           <div class="nr-loc"><b></b><span></span></div>
           <div class="nr-btns">
-            <button class="nr-tb" id="nrMap">🗺️<span>Город</span></button>
-            <button class="nr-tb" id="nrBoard">📋<span>Улики</span><i class="nr-badge"></i></button>
-            <button class="nr-tb" id="nrHint">💡</button>
+            <button class="nr-tb" id="nrMap"><span>Город</span></button>
+            <button class="nr-tb" id="nrBoard"><span>Улики</span><i class="nr-badge"></i></button>
+            <button class="nr-tb" id="nrHint"><span>Подсказка</span></button>
           </div>
         </div>
         <img class="nr-bigp" alt="">
@@ -284,9 +284,9 @@
       this.rainCv = this.q('.nr-rain');
       this.q('#nrMap').onclick = () => { SFX.play('click'); if (this.S.ph === 'map') { const L = this.C.locs[this.S.loc]; this.ask('go', { loc: L.parent || this.S.loc }); } else this.ask('map'); };
       this.q('#nrBoard').onclick = () => { SFX.play('click'); this.boardOpen = !this.boardOpen; this.renderBoard(); };
-      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('💡 Подсказка', hnt ? hnt[1] : 'Вы на верном пути.'); };
+      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('Подсказка', hnt ? hnt[1] : 'Вы на верном пути.'); };
       this.q('.nr-log').onclick = () => this.skipType();
-      this.q('.nr-role').innerHTML = `${ROLE[this.role].ic} Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>`;
+      this.q('.nr-role').innerHTML = `Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>`;
     }
     toast(s, ms) { this.ctx.toast(s, ms || 3200); }
     pulse(sel) { const b = this.q(sel); if (!b) return; b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
@@ -338,7 +338,7 @@
         const done = !H.go && !H.talk && (H.r === '*' ? S.I[`${S.loc}.${H.id}.${this.role}`] : S.I[`${S.loc}.${H.id}.${H.r}`]);
         R.setDone(H.id, !!done);
         const mine = H.r === '*' || H.r === this.role;
-        return `<button class="nr-hot ${cls}${done ? ' done' : ''}${mine ? '' : ' theirs'}" data-id="${H.id}"><i></i><span>${H.talk ? '💬 ' : H.go ? '🚪 ' : !mine ? ROLE[H.r].ic + ' ' : ''}${esc(H.t)}</span></button>`;
+        return `<button class="nr-hot ${cls}${done ? ' done' : ''}${mine ? '' : ' theirs'}" data-id="${H.id}"><i></i><span>${esc(H.t)}</span></button>`;
       }).join('');
       box.querySelectorAll('.nr-hot').forEach((bt) => (bt.onclick = () => {
         const H = L.hot.find((x) => x.id === bt.dataset.id);
@@ -401,7 +401,7 @@
         const mine = H.r === '*' || H.r === this.role;
         const p = H.talk ? this.C.people[H.talk === 'final' ? 'mark' : H.talk] : null;
         return `<button class="nr-hot ${cls}${done ? ' done' : ''}${mine ? '' : ' theirs'}" data-id="${H.id}" style="left:${H.x}%;top:${H.y}%">
-          ${p ? `<img src="${ART.url(p.p)}" alt="">` : '<i></i>'}<span>${H.talk ? '💬 ' : !mine ? ROLE[H.r].ic + ' ' : ''}${esc(H.t)}</span></button>`;
+          ${p ? `<img src="${ART.url(p.p)}" alt="">` : '<i></i>'}<span>${esc(H.t)}</span></button>`;
       }).join('');
       box.querySelectorAll('.nr-hot').forEach((bt) => (bt.onclick = () => {
         const H = L.hot.find((x) => x.id === bt.dataset.id);
@@ -432,7 +432,7 @@
       const txt = H.txt && typeof H.txt === 'object' ? H.txt[this.role] : H.txt;
       const codeUI = H.code && S.C[H.code.need] && !S.F[H.code.set];
       const c = H.clue && this.C.clues[H.clue];
-      box.innerHTML = `<div class="nr-card ${this.role}"><div class="nr-k">${ROLE[this.role].ic} ${ROLE[this.role].verb} · ${esc(H.t)}</div>
+      box.innerHTML = `<div class="nr-card ${this.role}"><div class="nr-k">${ROLE[this.role].verb} · ${esc(H.t)}</div>
         <p>${esc(this.fill(txt || ''))}</p>
         ${S.F[H.code && H.code.set] ? `<p class="nr-ok">${esc(H.code.ok)}</p>` : ''}
         ${c ? `<div class="nr-got">${c.ic} В доску улик: <b>${esc(c.t)}</b></div>` : ''}
@@ -470,10 +470,10 @@
     logLine(e, anim) {
       const P = this.C.people;
       if (e.s === 'v') {
-        if (e.r !== this.role) return h(`<div class="nr-l vo other">💭 <i>${this.nm(e.r)}: внутренний голос что-то шепнул — спроси!</i></div>`);
+        if (e.r !== this.role) return h(`<div class="nr-l vo other"><i>${this.nm(e.r)}: внутренний голос что-то шепнул — спроси!</i></div>`);
         const d = h(`<div class="nr-l vo"><b style="color:${SKC[e.sk]}">${esc(e.sk)}</b> — <span></span></div>`); this.type($('span', d), this.fill(e.t), anim); return d;
       }
-      if (e.s === 'chk') return h(`<div class="nr-l ck ${e.ok ? 'ok' : 'no'}">🎲 ${esc(e.sk)} · ${DIFF(e.dc)} ${e.dc}: <b>${e.tot} — ${e.ok ? 'УСПЕХ' : 'ПРОВАЛ'}</b></div>`);
+      if (e.s === 'chk') return h(`<div class="nr-l ck ${e.ok ? 'ok' : 'no'}">${esc(e.sk)} · ${DIFF(e.dc)} ${e.dc}: <b>${e.tot} — ${e.ok ? 'УСПЕХ' : 'ПРОВАЛ'}</b></div>`);
       if (e.s === 'det' || e.s === 'emp') return h(`<div class="nr-l me"><b style="color:${ROLE[e.s].c}">${this.nm(e.s).toUpperCase()}</b> — ${esc(this.fill(e.t))}</div>`);
       const p = P[e.s] || P.n;
       const d = h(`<div class="nr-l"><b style="color:${p.c}">${esc(p.n).toUpperCase()}</b>${p.n ? ' — ' : ''}<span></span></div>`);
@@ -495,8 +495,8 @@
       box.className = 'nr-chk on';
       box.innerHTML = `<div class="nr-ckh"><b style="color:${SKC[K.sk]}">${esc(K.sk)}</b> · ${DIFF(K.dc)} (${K.dc}) · навык +${sk}${K.sup ? ' · поддержка +2' : ''} · шанс <b>${pc}%</b></div>
         <div class="nr-dice"><i class="die">?</i><i class="die">?</i><span class="nr-res"></span></div>
-        <div class="nr-ckb">${K.res ? '' : mine ? `<button class="nr-btn" id="nrRoll">🎲 Бросить</button>${K.sup ? `<span class="nr-sup">🤝 ${this.nm(this.other)} поддерживает</span>` : `<span class="nr-sup dim">${this.nm(this.other)} может поддержать</span>`}`
-          : `${K.sup ? '<span class="nr-sup">🤝 Ты поддерживаешь: +2</span>' : '<button class="nr-btn alt" id="nrSup">🤝 Поддержать +2</button>'}<span class="nr-sup dim">бросает ${this.nm(K.r)}</span>`}</div>`;
+        <div class="nr-ckb">${K.res ? '' : mine ? `<button class="nr-btn" id="nrRoll">Бросить кубики</button>${K.sup ? `<span class="nr-sup">${this.nm(this.other)} поддерживает</span>` : `<span class="nr-sup dim">${this.nm(this.other)} может поддержать</span>`}`
+          : `${K.sup ? '<span class="nr-sup">Ты поддерживаешь: +2</span>' : '<button class="nr-btn alt" id="nrSup">Поддержать +2</button>'}<span class="nr-sup dim">бросает ${this.nm(K.r)}</span>`}</div>`;
       if ($('#nrRoll', box)) $('#nrRoll', box).onclick = () => { SFX.play('card'); this.ask('roll'); };
       if ($('#nrSup', box)) $('#nrSup', box).onclick = () => { SFX.play('pop'); this.ask('sup'); };
       if (K.res) {
@@ -512,7 +512,7 @@
       box.innerHTML = os.map((o, n) => {
         const mine = !o.r || o.r === this.role;
         const tag = o.ck ? `<em style="color:${SKC[o.ck[0]]}">[${esc(o.ck[0])} · ${DIFF(o.ck[1])}]</em> ` : '';
-        const who = o.r ? `<u style="color:${ROLE[o.r].c}">${ROLE[o.r].ic}</u>` : '';
+        const who = '';
         return `<button class="nr-opt${mine ? '' : ' theirs'}${o.end ? ' end' : ''}" data-i="${o.i}"><span class="n">${n + 1}.</span>${who}<span>${tag}${esc(this.fill(o.t))}${mine ? '' : ` <small>— только ${ROLE[o.r].n.toLowerCase()}</small>`}</span></button>`;
       }).join('');
       box.querySelectorAll('.nr-opt').forEach((b) => (b.onclick = () => {
@@ -544,7 +544,7 @@
       if (S.ph === 'menu') {
         const sv = Store.get(SAVE, null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
         box.innerHTML = `<div class="nr-cover"><img src="${ART.url(C.cover)}" alt=""><div class="nr-ttl"><small>КИБЕР-НУАР ДЛЯ ДВОИХ</small><h1>НЕОНОВЫЙ ДОЖДЬ</h1><h2>Дело №${C.num}. ${esc(C.title)}</h2>
-          <p>${ROLE[this.role].ic} Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${ROLE[this.other].ic} ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
+          <p>Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
           <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить ▸</button>' : ''}</div>
           <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
         $('#nrStart', box).onclick = () => { SFX.play('thunder'); this.ask('start'); };
@@ -594,9 +594,9 @@
           ${st.msg === 'diff' ? '<p class="warn">Ваши ответы разные — договоритесь!</p>' : st.msg === 'wrong' ? '<p class="warn">Вы сошлись, но это неверно. Подумайте ещё.</p>' : ''}</div>`;
       }).join('');
       const notes = S.N[this.role].map((n) => `<div class="nr-clue ${this.role}"><div><b>${esc(n.t)}</b><p>${esc(this.fill(n.x))}</p></div></div>`).join('') || '<p class="dim">Здесь будут твои заметки об осмотренном.</p>';
-      box.innerHTML = `<div class="nr-bwrap"><div class="nr-bh"><b>📋 Доска улик</b><div class="nr-tabs">
+      box.innerHTML = `<div class="nr-bwrap"><div class="nr-bh"><b>Доска улик</b><div class="nr-tabs">
           <button data-t="ded" class="${tab === 'ded' ? 'on' : ''}">Выводы</button><button data-t="clues" class="${tab === 'clues' ? 'on' : ''}">Улики ${S.Co.length}</button><button data-t="notes" class="${tab === 'notes' ? 'on' : ''}">Мои заметки</button></div>
-          <button class="nr-x" id="nrBX">✕</button></div>
+          <button class="nr-x" id="nrBX">Закрыть</button></div>
         <div class="nr-bb">${tab === 'ded' ? deds : tab === 'clues' ? clues : notes}</div></div>`;
       $('#nrBX', box).onclick = () => { SFX.play('click'); this.boardOpen = false; this.renderBoard(); };
       box.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { SFX.play('click'); this.tab = b.dataset.t; this.renderBoard(); }));
@@ -635,7 +635,7 @@
         if (Math.random() < 0.35) { const s = new T.Mesh(box, new T.MeshBasicMaterial({ color: NEON[Math.floor(Math.random() * NEON.length)] })); const side = Math.random() < 0.5; s.scale.set(side ? w + 0.1 : 0.14, 0.22, side ? 0.14 : d + 0.1); s.position.set(m.position.x + (side ? 0 : w / 2), hgt - 0.3, m.position.z + (side ? d / 2 : 0)); sc.add(s); }
       }
       // вывески
-      const signTex = (text, col) => cnv(512, 128, (g, w, hh) => { g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, hh); g.font = '700 70px "PT Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(text, w / 2, hh / 2); g.shadowBlur = 0; g.fillStyle = '#ffffff'; g.globalAlpha = 0.55; g.fillText(text, w / 2, hh / 2); });
+      const signTex = (text, col) => cnv(512, 128, (g, w, hh) => { g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, hh); g.font = '700 70px "Russo One", "Orbitron", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(text, w / 2, hh / 2); g.shadowBlur = 0; g.fillStyle = '#ffffff'; g.globalAlpha = 0.55; g.fillText(text, w / 2, hh / 2); });
       const sign = (text, col, x, y, z, ry, sz = 6) => { const m = new T.Mesh(new T.PlaneGeometry(sz, sz / 4), new T.MeshBasicMaterial({ map: signTex(text, col), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; sc.add(m); return m; };
       [['ЛАПША 24', '#ffd36b'], ['ПАМЯТЬ В КРЕДИТ', '#5ee7ff'], ['SOREL REC', '#e8c27a'], ['LINA·2', '#ff3fa8'], ['ОТЕЛЬ', '#c6ff5e'], ['СНЫ ОПТОМ', '#b48cff'], ['24/7', '#ff9a5e'], ['ИМПЛАНТЫ', '#5ee7ff']]
         .forEach(([t, c], i) => { const a = (i / 8) * Math.PI * 2 + 0.3, rr = 22 + (i % 3) * 9; sign(t, c, Math.cos(a) * rr, 9 + (i % 4) * 4, Math.sin(a) * rr, -a + Math.PI / 2, 7); });
