@@ -336,3 +336,19 @@
 @media (max-width: 700px) {
   .nrr-btns { margin: 0 -16px; padding: 14px 16px max(10px, env(safe-area-inset-bottom)); bottom: 0; background: linear-gradient(0deg, rgba(5, 4, 11, 0.96) 60%, transparent); }
 }
+/* карточка героя по нажатию на фигуру */
+.nr-pcard { position: absolute; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 3, 10, 0.55); pointer-events: auto; }
+.nr-pcard.on { display: flex; animation: nrPc 0.25s ease-out; }
+@keyframes nrPc { from { opacity: 0; transform: scale(0.96); } }
+.nr-pc { display: flex; width: min(640px, 100%); max-height: 100%; overflow: auto; border-radius: 18px; border: 1px solid var(--c); background: linear-gradient(180deg, rgba(20, 18, 34, 0.82), rgba(8, 7, 16, 0.9)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 30px color-mix(in srgb, var(--c) 40%, transparent), 0 18px 40px rgba(0, 0, 0, 0.6); color: #eee8f6; font-family: var(--nr-body); }
+.nr-pc-pic { width: 42%; flex-shrink: 0; position: relative; }
+.nr-pc-pic img { width: 100%; height: 100%; min-height: 260px; object-fit: cover; object-position: 50% 15%; display: block; }
+.nr-pc-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(8, 7, 16, 0.9), transparent 45%); }
+.nr-pc-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.nr-pc-body small { font: 600 12.5px var(--nr-ui); letter-spacing: 0.2em; text-transform: uppercase; color: var(--c); }
+.nr-pc-body h3 { margin: 0; font: 400 28px/1.1 var(--nr-title); color: #fff; text-shadow: 0 0 16px color-mix(in srgb, var(--c) 70%, transparent); }
+.nr-pc-role { font: 600 14px var(--nr-ui); letter-spacing: 0.12em; text-transform: uppercase; color: #c9c3da; }
+.nr-pc-body p { margin: 4px 0; font-size: 16px; line-height: 1.45; color: #dcd6ea; }
+.nr-pc .nrr-sk { --c: inherit; }
+.nr-pc .nr-btn { align-self: flex-start; margin-top: 6px; }
+@media (max-width: 560px) { .nr-pc { flex-direction: column; } .nr-pc-pic { width: 100%; height: 230px; } .nr-pc-pic img { min-height: 0; } .nr-pc-pic::after { background: linear-gradient(0deg, rgba(8, 7, 16, 0.95), transparent 50%); } }

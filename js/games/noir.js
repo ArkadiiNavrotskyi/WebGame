@@ -10,6 +10,10 @@
     det: { n: 'Детектив', ic: '🕵️', c: '#5ee7ff', sk: { 'ЛОГИКА': 3, 'ВОСПРИЯТИЕ': 2, 'НАПОР': 2 }, verb: 'Сканер' },
     emp: { n: 'Нейроэмпат', ic: '🔮', c: '#ff5ec8', sk: { 'ЭМПАТИЯ': 3, 'ИНТУИЦИЯ': 2, 'ОБАЯНИЕ': 2 }, verb: 'Эхо' },
   };
+  const ABOUT = {
+    det: { power: 'Сканер', what: 'Видит то, что оставили вещи: следы, отпечатки, журналы замков. Проверяет факты и давит на допросах.', play: 'Ходит по сценам, осматривает улики, сканирует людей.' },
+    emp: { power: 'Нейроэхо', what: 'Слышит то, что оставили люди: страх, ложь, эхо чувств в комнате. Чувствует, кто врёт.', play: 'Слушает эхо комнат, ловит ложь в диалогах, утешает и раскрывает.' },
+  };
   const SKC = { 'ЛОГИКА': '#5ee7ff', 'ВОСПРИЯТИЕ': '#8fb6ff', 'НАПОР': '#ff9a5e', 'ЭМПАТИЯ': '#ff5ec8', 'ИНТУИЦИЯ': '#b48cff', 'ОБАЯНИЕ': '#ffd36b' };
   const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
   // шанс 2d6 + бонус ≥ dc; 12 — всегда успех, 2 — всегда провал
@@ -101,10 +105,6 @@
     // свой экран выбора ролей: обложка, логотип и две большие карточки героев
     rolesScreen(o) {
       const ROLES = GAMES.noir.roles, esc2 = o.esc;
-      const ABOUT = {
-        det: { power: 'Сканер', what: 'Видит то, что оставили вещи: следы, отпечатки, журналы замков. Проверяет факты и давит на допросах.', play: 'Ходит по сценам, осматривает улики, сканирует людей.' },
-        emp: { power: 'Нейроэхо', what: 'Слышит то, что оставили люди: страх, ложь, эхо чувств в комнате. Чувствует, кто врёт.', play: 'Слушает эхо комнат, ловит ложь в диалогах, утешает и раскрывает.' },
-      };
       const card = (r, i) => {
         const mine = i === o.myIdx, R = ROLE[r.id], A = ABOUT[r.id], who = mine ? 'Ты' : esc2(o.peer.name || 'Друг');
         const touch = mine ? o.me.touch : o.peer.touch, ready = mine ? o.myReady : o.peerReady;
@@ -306,6 +306,7 @@
         <div class="nr-mapui"><div class="nr-mapsel"></div><div class="nr-places"></div></div>
         <div class="nr-ov"></div>
         <div class="nr-note"></div>
+        <div class="nr-pcard"></div>
         <div class="nr-board"></div>
       </div>`));
       this.ctx.ui.appendChild(el);
@@ -727,6 +728,7 @@
         cv.addEventListener('pointerup', (this._rpu = (e) => {
           touches.delete(e.pointerId); if (touches.size < 2) pinch = 0;
           const p = pd; pd = null; if (!p || !this.isoOn() || this.S.dlg || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
+          const who = this.room.pickPlayer(e.clientX, e.clientY); if (who) { this.showPlayer(who); return; }
           const at = this.room.pick(e.clientX, e.clientY); if (!at) return;
           this.myWalk(at[0], at[1]); this.tapFx(e.clientX, e.clientY);
         }));
@@ -735,6 +737,17 @@
       this._resize = () => this.resize(); addEventListener('resize', this._resize); this.resize();
       this.ready3 = true;
       if (this.S && this.S.ph === 'scene') this.render(true);
+    }
+    // карточка героя по нажатию на фигуру: портрет, имя игрока, роль, навыки
+    showPlayer(role) {
+      const R = ROLE[role], A = ABOUT[role], box = this.q('.nr-pcard'), me = role === this.role;
+      SFX.play('pop');
+      box.innerHTML = `<div class="nr-pc" style="--c:${R.c}"><div class="nr-pc-pic"><img src="${ART.url('p_' + role)}" alt=""></div>
+        <div class="nr-pc-body"><small>${me ? 'Это ты' : 'Напарник'} · ${esc(A.power)}</small><h3>${this.nm(role)}</h3><b class="nr-pc-role">${R.n}</b>
+        <p>${esc(A.what)}</p><div class="nrr-sk">${Object.entries(R.sk).map(([k, v]) => `<div><span>${k}</span><i>${'<b></b>'.repeat(v)}${'<em></em>'.repeat(3 - v)}</i></div>`).join('')}</div>
+        <button class="nr-btn alt">Закрыть</button></div></div>`;
+      box.classList.add('on');
+      box.onclick = (e) => { if (e.target === box || e.target.closest('button')) { box.classList.remove('on'); box.innerHTML = ''; } };
     }
     resize() {
       if (this.renderer) { const w = innerWidth, hh = innerHeight; this.renderer.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.fov = hh < 500 ? 56 : w / hh < 0.9 ? 80 : 48; this.cam.updateProjectionMatrix(); if (this.room) this.room.resize(w, hh); }

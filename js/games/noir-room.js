@@ -34,17 +34,14 @@ window.NoirRoom = (() => {
         const sh = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
         const ring = new T.Mesh(new T.RingGeometry(0.36, 0.42, 40), new T.MeshBasicMaterial({ color: RC[role], transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring); p.ring = ring;
         this.scene.add(g);
-        NoirGLB.load(`art/noir/models/${role}.glb?v=${CONFIG.version}`).then(({ root, clips }) => {
-          if (this.dead) return;
-          g.add(root); p.mixer = new T.AnimationMixer(root); p.acts = {};
-          clips.forEach((c) => (p.acts[c.name] = p.mixer.clipAction(c)));
-          if (p.acts.walk) p.acts.walk.timeScale = 1.7;
-          p.cur = null; this.play(p, 'idle'); p.ready = true;
-        }).catch((e) => console.warn('модель', role, e));
+        // нарисованная фигура из GPT (n_det / n_emp) — плоская, всегда лицом к камере, «живёт» покачиванием
+        const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, color: '#f2eff6' })); m.frustumCulled = false;
+        m.rotation.y = Math.PI / 4; m.scale.set(0.001, 0.001, 1); g.add(m); p.bill = m; p.bw = 0.7; p.bh = 1.8; p.flip = 1; p.fx = 1; p.ph = Math.random() * 6;
+        this.npcTex(role, RC[role], (tex) => { const im = tex.image; p.bw = p.bh * (im.width / im.height); m.material.map = tex; m.material.needsUpdate = true; p.ready = true; });
       });
     }
     play(p, name) {
-      if (!p.acts || p.cur === name || !p.acts[name]) return;
+      if (!p.acts || p.cur === name || !p.acts[name]) return; // для 3D-моделей; плоским фигурам не нужно
       const a = p.acts[name]; a.reset().setEffectiveWeight(1).play();
       if (p.cur && p.acts[p.cur]) a.crossFadeFrom(p.acts[p.cur], 0.25, false);
       p.cur = name;
@@ -197,6 +194,17 @@ window.NoirRoom = (() => {
       this.port = port;
     }
     zoomBy(f) { this.zoom = clamp(this.zoom * f, 0.75, 1.6); this.resize(this.W, this.H); }
+    pickPlayer(cx, cy) {
+      let best = null, bd = 1e9;
+      for (const r in this.P) {
+        const p = this.P[r]; if (!p.ready) continue;
+        const [fx, fy] = this.project(this.tmp.set(p.pos.x, 0, p.pos.y)), [hx, hy] = this.project(this.tmp.set(p.pos.x, p.bh, p.pos.y));
+        const hw = Math.abs(fy - hy) * (p.bw / p.bh) * 0.45;
+        if (cy < hy || cy > fy + 6 || Math.abs(cx - fx) > hw) continue;
+        const d = Math.abs(cx - fx); if (d < bd) { bd = d; best = r; }
+      }
+      return best;
+    }
     pick(cx, cy) {
       if (this.pt) { const pt = this.pt; return this.img2w((cx - pt.ox) / pt.s, (cy - pt.oy) / pt.s); }
       this.v2.set((cx / this.W) * 2 - 1, -(cy / this.H) * 2 + 1); this.ray.setFromCamera(this.v2, this.cam);
@@ -217,10 +225,20 @@ window.NoirRoom = (() => {
           if (d <= step) { p.pos.copy(p.tgt); this.arrive(p); } else p.pos.set(p.pos.x + (dx / d) * step, p.pos.y + (dz / d) * step);
         }
         let da = p.face - p.rot; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; p.rot += da * Math.min(1, dt * 10);
-        p.g.position.set(p.pos.x, 0, p.pos.y); p.g.rotation.y = p.rot;
+        p.g.position.set(p.pos.x, 0, p.pos.y);
         p.talkT = Math.max(0, p.talkT - dt);
-        this.play(p, p.tgt ? 'walk' : p.talkT > 0 ? 'talk' : 'idle');
-        if (p.mixer) p.mixer.update(dt);
+        // куда смотрит на экране: вправо по экрану = (x − z); разворот плавный, как переворот карточки
+        const sx = Math.sin(p.face) - Math.cos(p.face); if (Math.abs(sx) > 0.3) p.flip = sx > 0 ? 1 : -1;
+        p.fx += (p.flip - p.fx) * Math.min(1, dt * 12);
+        const walk = !!p.tgt, ph = (p.ph += dt * (walk ? 9 : p.talkT > 0 ? 5 : 1.6));
+        const bob = walk ? Math.abs(Math.sin(ph)) * 0.07 : p.talkT > 0 ? Math.abs(Math.sin(ph)) * 0.025 : 0;
+        const br = walk ? 0 : Math.sin(ph) * 0.012; // дыхание
+        if (p.bill) {
+          const b = p.bill, w = p.bw * (1 - br * 0.5), hh = p.bh * (1 + br);
+          b.scale.set(w * (Math.abs(p.fx) < 0.08 ? 0.08 : p.fx), hh, 1);
+          b.position.set(0, hh / 2 + bob, 0);
+          b.rotation.set(0, Math.PI / 4, walk ? Math.sin(ph) * 0.045 : p.talkT > 0 ? Math.sin(ph * 0.5) * 0.02 : 0, 'YXZ');
+        }
         p.ring.material.opacity = 0.35 + Math.sin(t * 3 + (role === 'det' ? 0 : 1.5)) * 0.15;
       }
       for (const id in this.hots) {
