@@ -6,7 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 window.GAMES = window.GAMES || {};
-const HUB_ORDER = ['constellation', 'lighthouse', 'keys', 'table', 'cards', 'bomb', 'starfall', 'usquiz', 'maze', 'cats', 'lights', 'islands', 'house', 'hotel', 'train', 'sanatorium', 'cape', 'theatre'];
+const HUB_ORDER = ['noir', 'constellation', 'lighthouse', 'keys', 'table', 'cards', 'bomb', 'starfall', 'usquiz', 'maze', 'cats', 'lights', 'islands', 'house', 'hotel', 'train', 'sanatorium', 'cape', 'theatre'];
 
 const App = {
   net: new Net(),
@@ -302,7 +302,7 @@ const App = {
     const el = h(`
       <div class="panel">
         <h1 class="title">${esc(CONFIG.siteTitle)}</h1>
-        <p class="subtitle">восемнадцать игр для двоих · на разных концах карты</p>
+        <p class="subtitle">девятнадцать игр для двоих · на разных концах карты</p>
         <label class="lbl">Как тебя зовут?</label>
         <input class="inp" id="name" maxlength="16" placeholder="Твоё имя" value="${esc(this.me.name)}" autocomplete="off">
         ${room ? `
@@ -749,6 +749,7 @@ const ISLAND_TOP = {
   sanatorium: ['#e8d8e8', '#8a7a9a'],
   cape: ['#4a5a6a', '#1a2430'],
   theatre: ['#8a2a30', '#3a0e12'],
+  noir: ['#3a1a5a', '#0e0a22'],
   maze: ['#8a7aa8', '#3d3258'], cats: ['#ffcf9a', '#c9783a'], lights: ['#ffe9a8', '#5a6ad6'],
 };
 
@@ -984,6 +985,22 @@ const MINI = {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const on = i === 1 && j === 0; g.fillStyle = on ? `rgba(220,170,90,${flick})` : '#1a1a20'; g.fillRect(-r * 0.32 + i * r * 0.24, -r * 0.54 + j * r * 0.24, r * 0.12, r * 0.14); }
     g.globalCompositeOperation = 'lighter'; Glow.draw(g, -r * 0.02, -r * 0.47, r * 0.35, '#ffb060', 0.35 * flick); g.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 3; i++) { const k = (t * 0.15 + i / 3) % 1; g.fillStyle = `rgba(180,190,190,${0.18 * Math.sin(k * Math.PI)})`; g.beginPath(); g.ellipse(-r + k * r * 2, -r * 0.15 - i * r * 0.12, r * 0.5, r * 0.08, 0, 0, TAU); g.fill(); }
+  },
+  noir(g, r, t) {
+    // неоновый город под дождём: силуэты башен, мигающие вывески, капли
+    const B = [[-0.7, 0.55], [-0.5, 0.8], [-0.28, 0.6], [-0.08, 1.0], [0.14, 0.7], [0.34, 0.88], [0.55, 0.5]];
+    B.forEach(([x, hh], i) => {
+      g.fillStyle = '#0a0b18'; g.fillRect(x * r, -r * 0.12 - hh * r * 0.9, r * 0.2, hh * r * 0.9);
+      for (let wy = 0; wy < 5; wy++) if ((i + wy) % 3) { g.fillStyle = (i + wy) % 4 ? 'rgba(255,214,150,0.7)' : 'rgba(94,231,255,0.8)'; g.fillRect(x * r + r * 0.05, -r * 0.2 - hh * r * 0.8 + wy * r * 0.15, r * 0.04, r * 0.05); }
+    });
+    const fl = Math.sin(t * 7) > -0.7 ? 1 : 0.3;
+    g.globalCompositeOperation = 'lighter';
+    Glow.draw(g, -r * 0.2, -r * 0.75, r * 0.4, '#ff3fa8', 0.5 * fl); Glow.draw(g, r * 0.4, -r * 0.55, r * 0.3, '#5ee7ff', 0.45);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `rgba(255,63,168,${0.9 * fl})`; g.fillRect(-r * 0.36, -r * 0.8, r * 0.32, r * 0.06);
+    g.fillStyle = 'rgba(94,231,255,0.9)'; g.fillRect(r * 0.3, -r * 0.62, r * 0.22, r * 0.05);
+    g.strokeStyle = 'rgba(190,210,255,0.45)'; g.lineWidth = 1;
+    for (let i = 0; i < 14; i++) { const x = ((i * 0.137 + t * 0.05) % 1) * r * 1.6 - r * 0.8, y = ((i * 0.31 + t * 0.9) % 1) * r * 1.1 - r * 1.15; g.beginPath(); g.moveTo(x, y); g.lineTo(x - r * 0.02, y + r * 0.1); g.stroke(); }
   },
   theatre(g, r, t) {
     // бархатный занавес, светящийся экран и две тени, тянущиеся друг к другу

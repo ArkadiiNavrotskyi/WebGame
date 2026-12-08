@@ -1,0 +1,684 @@
+'use strict';
+// «Неоновый дождь» — кибер-нуар детектив на двоих. 3D-город под дождём + нарисованные 2D-сцены,
+// диалоги с внутренними голосами, броски навыков, доска улик и выводы, которые надо сделать вместе.
+// Сюжет дела — в noir-case1.js. Картинки — art/noir/ (список в manifest.json), без них рисуются эскизы.
+(() => {
+  let threeP = null;
+  const loadThree = () => { if (window.THREE) return Promise.resolve(); if (!threeP) threeP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = `lib/three.min.js?v=${CONFIG.version}`; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); return threeP; };
+
+  const ROLE = {
+    det: { n: 'Детектив', ic: '🕵️', c: '#5ee7ff', sk: { 'ЛОГИКА': 3, 'ВОСПРИЯТИЕ': 2, 'НАПОР': 2 }, verb: 'Сканер' },
+    emp: { n: 'Нейроэмпат', ic: '🔮', c: '#ff5ec8', sk: { 'ЭМПАТИЯ': 3, 'ИНТУИЦИЯ': 2, 'ОБАЯНИЕ': 2 }, verb: 'Эхо' },
+  };
+  const SKC = { 'ЛОГИКА': '#5ee7ff', 'ВОСПРИЯТИЕ': '#8fb6ff', 'НАПОР': '#ff9a5e', 'ЭМПАТИЯ': '#ff5ec8', 'ИНТУИЦИЯ': '#b48cff', 'ОБАЯНИЕ': '#ffd36b' };
+  const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
+  // шанс 2d6 + бонус ≥ dc; 12 — всегда успех, 2 — всегда провал
+  const chance = (need) => { let ok = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const s = a + b; if (s === 12 || (s !== 2 && s >= need)) ok++; } return Math.round((ok / 36) * 100); };
+  const SAVE = 'noir_c1';
+
+  // ================= Картинки =================
+  const ART = { list: null, cache: {}, base: 'art/noir/' };
+  ART.load = () => (ART.list ? Promise.resolve() : fetch(`${ART.base}manifest.json?v=${CONFIG.version}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { ART.list = j || {}; }));
+  ART.url = (key) => (ART.list && ART.list[key] ? `${ART.base}${ART.list[key]}?v=${CONFIG.version}` : ART.cache[key] || (ART.cache[key] = key.startsWith('p_') ? paintPortrait(key) : paintBg(key)));
+
+  // палитры эскизов: [верх, низ, неон]
+  const PAL = {
+    cover: ['#05030f', '#2a0a3a', '#ff3fa8'], intro_city: ['#03050f', '#10204a', '#5ee7ff'], intro_memory: ['#0a0414', '#3a0f4a', '#ff5ec8'],
+    intro_call: ['#02060c', '#0a2238', '#7fa8ff'], intro_duo: ['#05050c', '#202040', '#ffd36b'],
+    bg_apt: ['#0b1030', '#2a1b4a', '#7fa8ff'], bg_club: ['#020a1a', '#06304a', '#3fd0ff'], bg_dress: ['#1a0618', '#3a1030', '#ff7ab8'],
+    bg_office: ['#140c04', '#3a2410', '#e8c27a'], bg_clinic: ['#02161a', '#0b3a3a', '#9dffea'], bg_market: ['#0a1402', '#203a08', '#c6ff5e'],
+    bg_ending: ['#2a1a3a', '#c86a6a', '#ffd9a0'],
+  };
+  function rng(seed) { let s = 0; for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function paintBg(key) {
+    const W = 1280, H = 720, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const [c1, c2, neon] = PAL[key] || ['#05060c', '#1a1a30', '#5ee7ff']; const R = rng(key);
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // дальний город
+    for (let layer = 0; layer < 3; layer++) {
+      const base = H * (0.55 + layer * 0.12), alpha = 0.35 + layer * 0.25;
+      for (let x = -20; x < W; ) {
+        const bw = 40 + R() * 90, bh = 80 + R() * (260 - layer * 60);
+        g.fillStyle = `rgba(4,5,12,${alpha})`; g.fillRect(x, base - bh, bw, bh + H);
+        for (let wy = base - bh + 8; wy < base; wy += 12) for (let wx = x + 5; wx < x + bw - 6; wx += 9) if (R() < 0.18) { g.fillStyle = R() < 0.7 ? 'rgba(255,214,150,0.55)' : neon; g.globalAlpha = 0.25 + layer * 0.2; g.fillRect(wx, wy, 4, 5); g.globalAlpha = 1; }
+        x += bw + 4;
+      }
+    }
+    // неоновые пятна
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) { const x = R() * W, y = R() * H * 0.8, r = 80 + R() * 220; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, neon + '55'); rg.addColorStop(1, neon + '00'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    g.globalCompositeOperation = 'source-over';
+    // пол и отражения
+    gr = g.createLinearGradient(0, H * 0.72, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.75)'); g.fillStyle = gr; g.fillRect(0, H * 0.72, W, H * 0.28);
+    g.strokeStyle = neon + '22'; g.lineWidth = 1; for (let i = -10; i <= 10; i++) { g.beginPath(); g.moveTo(W / 2 + i * 30, H * 0.74); g.lineTo(W / 2 + i * 160, H); g.stroke(); }
+    // дождь
+    g.strokeStyle = 'rgba(180,200,255,0.16)'; for (let i = 0; i < 420; i++) { const x = R() * W, y = R() * H, l = 10 + R() * 26; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * 0.18, y + l); g.stroke(); }
+    // мазки «кистью»
+    g.globalAlpha = 0.06; for (let i = 0; i < 160; i++) { g.fillStyle = R() < 0.5 ? '#000' : neon; g.save(); g.translate(R() * W, R() * H); g.rotate(R() * 3); g.fillRect(-60, -4, 120 + R() * 80, 8 + R() * 10); g.restore(); }
+    g.globalAlpha = 1;
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+  function paintPortrait(key) {
+    const W = 600, H = 800, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const P = (window.NOIR && NOIR.cases.c1.people) || {}; const who = Object.values(P).find((p) => p.p === key);
+    const col = (who && who.c) || '#8fb6ff'; const R = rng(key);
+    let gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#0a0b16'); gr.addColorStop(1, '#1b1028'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.08; for (let i = 0; i < 90; i++) { g.fillStyle = R() < 0.5 ? col : '#000'; g.save(); g.translate(R() * W, R() * H); g.rotate(-0.6 + R() * 0.3); g.fillRect(-80, -6, 160, 12 + R() * 14); g.restore(); } g.globalAlpha = 1;
+    const rg = g.createRadialGradient(W * 0.7, H * 0.3, 0, W * 0.7, H * 0.3, W * 0.8); rg.addColorStop(0, col + '66'); rg.addColorStop(1, col + '00'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    // силуэт
+    g.fillStyle = '#05050a'; g.beginPath(); g.ellipse(W / 2, H * 1.02, W * 0.48, H * 0.36, 0, Math.PI, 0); g.fill();
+    g.fillRect(W * 0.43, H * 0.5, W * 0.14, H * 0.2);
+    g.beginPath(); g.ellipse(W / 2, H * 0.4, W * 0.17, H * 0.15, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = col; g.lineWidth = 5; g.shadowColor = col; g.shadowBlur = 24;
+    g.beginPath(); g.ellipse(W / 2, H * 0.4, W * 0.17, H * 0.15, 0, -1.3, 0.9); g.stroke();
+    g.beginPath(); g.ellipse(W / 2, H * 1.02, W * 0.48, H * 0.36, 0, -1.15, -0.2); g.stroke(); g.shadowBlur = 0;
+    g.fillStyle = col; g.globalAlpha = 0.9; g.font = '600 40px "PT Mono", monospace'; g.textAlign = 'center';
+    g.fillText(who && who.n && !who.n.startsWith('{') ? who.n.toUpperCase() : key === 'p_det' ? 'ДЕТЕКТИВ' : 'НЕЙРОЭМПАТ', W / 2, H * 0.08 + 20);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
+  GAMES.noir = {
+    id: 'noir', title: 'Неоновый дождь', icon: '🌧️', color: '#ff3fa8',
+    tagline: 'Кибер-нуар детектив: 3D-город, живые диалоги, одно дело на двоих',
+    roles: [
+      { id: 'det', name: 'Детектив', icon: '🕵️', desc: 'Видит то, что оставили вещи. Сканер, логика и напор. Лучше играть с компьютера.', ctrl: { pc: 'мышь: осмотр, диалоги, город', touch: 'касания' } },
+      { id: 'emp', name: 'Нейроэмпат', icon: '🔮', desc: 'Слышит то, что оставили люди: эхо чувств, ложь, страх. Обаяние и интуиция.', ctrl: { pc: 'мышь', touch: 'касания — всё крупно' } },
+    ],
+    landscape: true,
+    rules: [
+      'Дело №1 «Девушка, которая забыла дождь». Около часа. Прогресс сохраняется.',
+      'У каждого свои навыки и <b>свои внутренние голоса</b>: их подсказки видишь только ты. Рассказывай о них второму!',
+      'Цветные точки на сцене: <b style="color:#5ee7ff">голубые</b> осматривает Детектив, <b style="color:#ff5ec8">розовые</b> — Нейроэмпат, <b style="color:#ffd36b">золотые</b> — любой.',
+      'Проверки навыков — бросок 2 кубиков. Второй игрок может <b>поддержать</b> (+2).',
+      'На доске улик 📋 делайте выводы: ответы обоих должны совпасть.',
+    ],
+    info() { const s = Store.get(SAVE, null); return s && s.ph && s.ph !== 'menu' ? (s.ph === 'end' ? 'дело №1 раскрыто ✓' : 'дело №1 · в процессе') : 'новое · кибер-нуар · 3D'; },
+    create(ctx) { return new Noir(ctx); },
+  };
+
+  class Noir {
+    constructor(ctx) {
+      this.ctx = ctx; this.C = NOIR.cases.c1;
+      this.role = ctx.role || (ctx.isHost ? 'det' : 'emp'); this.other = this.role === 'det' ? 'emp' : 'det';
+      this.names = { [this.role]: ctx.me.name || 'Ты', [this.other]: ctx.peer.name || 'Друг' };
+      this.S = null; this.t = 0; this.boardOpen = false; this.note = null; this.sel = null; this.logN = 0; this._dlgKey = null;
+      this.build();
+      ART.load().then(() => { this.artReady = true; if (this.S) this.render(true); });
+      loadThree().then(() => this.init3d()).catch(() => {});
+      if (ctx.isHost) { this.S = this.fresh(); this.S.ph = 'menu'; this.broadcast(); }
+      ctx.loop((dt, t) => this.frame(dt, t));
+      this.startAmb();
+    }
+    fill(s) { return String(s).replace(/\{det\}/g, this.names.det).replace(/\{emp\}/g, this.names.emp); }
+    nm(r) { return esc(this.names[r]); }
+    fresh() { return { ph: 'menu', intro: 0, loc: 'apt', F: {}, C: {}, Co: [], N: { det: [], emp: [] }, U: {}, I: {}, dlg: null, chk: null, D: {}, end: null, st: { rolls: 0, ok: 0 }, n: 0 }; }
+
+    // ================= Хост =================
+    broadcast() { const S = this.S; S.n++; this.ctx.send({ a: 'S', S }); if (S.ph !== 'menu') Store.set(SAVE, S); this.apply(S); }
+    ev(e) { this.ctx.send({ a: 'ev', e }); this.onEv(e); }
+    ask(k, extra = {}) { const m = { a: 'act', r: this.role, k, ...extra }; if (this.ctx.isHost) this.act(m); else this.ctx.send(m); }
+    onMsg(d) {
+      if (d.a === 'S') this.apply(d.S);
+      else if (d.a === 'ev') this.onEv(d.e);
+      else if (d.a === 'act' && this.ctx.isHost) this.act(d);
+    }
+    has(need) {
+      if (!need) return true; const S = this.S;
+      return [].concat(need).every((n) => { const [k, v] = n.includes(':') ? n.split(':') : ['c', n]; return k === 'f' ? !!S.F[v] : k === 'd' ? !!(S.D[v] && S.D[v].done) : !!S.C[v]; });
+    }
+    addClue(id, by) {
+      const S = this.S; if (!id || S.C[id] || !this.C.clues[id]) return;
+      S.C[id] = by; S.Co.unshift(id); this.ev({ k: 'clue', id, by });
+    }
+    act(m) {
+      const S = this.S, C = this.C, r = m.r; if (!S) return;
+      switch (m.k) {
+        case 'start': { const keep = this.S.n; this.S = this.fresh(); this.S.n = keep; this.S.ph = 'intro'; break; }
+        case 'cont': { const s = Store.get(SAVE, null); if (s && s.ph && s.ph !== 'end') { s.n = S.n; s.chk = null; this.S = s; } break; }
+        case 'intro': if (S.ph !== 'intro' || m.i !== S.intro) return; S.intro++; if (S.intro >= C.intro.length) { S.ph = 'scene'; S.loc = 'apt'; } break;
+        case 'map': if (S.ph !== 'scene' || S.dlg) return; S.ph = 'map'; break;
+        case 'go': {
+          const L = C.locs[m.loc]; if (!L || !L.open(S.F) || S.dlg || !(S.ph === 'map' || S.ph === 'scene')) return;
+          S.ph = 'scene'; S.loc = m.loc; this.ev({ k: 'go', loc: m.loc }); break;
+        }
+        case 'hot': {
+          if (S.ph !== 'scene' || S.dlg) return;
+          const H = C.locs[S.loc].hot.find((x) => x.id === m.id); if (!H || !this.has(H.need)) return;
+          if (H.go) { const L = C.locs[H.go]; if (!L || !L.open(S.F)) return; S.loc = H.go; this.ev({ k: 'go', loc: H.go, sub: 1 }); break; }
+          if (H.talk) { this.startDlg(H.talk); break; }
+          if (H.r !== '*' && H.r !== r) return;
+          const key = `${S.loc}.${H.id}.${r}`;
+          const txt = H.txt && typeof H.txt === 'object' ? H.txt[r] : H.txt;
+          if (!S.I[key]) { S.I[key] = 1; if (txt) S.N[r].unshift({ t: H.t, x: txt }); }
+          if (H.set) S.F[H.set] = 1;
+          this.addClue(H.clue, r);
+          this.ev({ k: 'insp', r, loc: S.loc, id: H.id });
+          break;
+        }
+        case 'code': {
+          const H = C.locs[S.loc] && C.locs[S.loc].hot.find((x) => x.id === m.id); if (!H || !H.code || S.F[H.code.set]) return;
+          if (String(m.v) === H.code.ans) { S.F[H.code.set] = 1; this.addClue(H.code.clue, r); S.N.det.unshift({ t: H.t, x: H.code.ok }); S.N.emp.unshift({ t: H.t, x: H.code.ok }); this.ev({ k: 'code', ok: 1, r, txt: H.code.ok }); }
+          else { this.ev({ k: 'code', ok: 0, r }); return; }
+          break;
+        }
+        case 'opt': this.choose(r, m.i); return;
+        case 'roll': {
+          const K = S.chk; if (!K || K.res || K.r !== r) return;
+          const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6), sk = ROLE[K.r].sk[K.sk] || 0;
+          const tot = d1 + d2 + sk + K.sup, ok = d1 + d2 === 12 || (d1 + d2 !== 2 && tot >= K.dc);
+          K.res = { d1, d2, sk, tot, ok }; S.st.rolls++; if (ok) S.st.ok++;
+          S.dlg.log.push({ s: 'chk', r: K.r, sk: K.sk, dc: K.dc, ok, tot });
+          const id = K.id; setTimeout(() => { const S2 = this.S; if (!S2.chk || S2.chk.id !== id) return; S2.chk = null; this.enter(ok ? K.ok : K.no, K.r); this.broadcast(); }, 2600);
+          break;
+        }
+        case 'sup': { const K = S.chk; if (!K || K.res || K.r === r || K.sup) return; K.sup = 2; break; }
+        case 'leave': if (S.dlg && !S.chk) S.dlg = null; break;
+        case 'ded': {
+          const D = C.deductions.find((x) => x.id === m.id); if (!D || !this.has(D.need)) return;
+          const st = (S.D[D.id] = S.D[D.id] || {}); if (st.done) return;
+          st[r] = m.v; st.msg = null;
+          if (st.det != null && st.emp != null) {
+            if (st.det === st.emp && st.det === D.ok) {
+              st.done = 1; this.ev({ k: 'ded', id: D.id, ok: 1 });
+              if (['D3', 'D4', 'D5'].every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); }
+            } else if (st.det === st.emp) { st.det = st.emp = null; st.msg = 'wrong'; this.ev({ k: 'ded', id: D.id, ok: 0 }); }
+            else st.msg = 'diff';
+          }
+          break;
+        }
+        case 'vote': {
+          if (S.ph !== 'ending') return; const E = S.end;
+          if (m.v === 'none') { if (S.F.boxOpen) return; E.choice = 'none'; S.ph = 'end'; break; }
+          E.v[r] = m.v; if (E.v.det && E.v.det === E.v.emp) { E.choice = E.v.det; S.ph = 'end'; }
+          break;
+        }
+        case 'menu': if (S.ph === 'end') { this.S = this.fresh(); this.S.n = S.n; Store.set(SAVE, null); } break;
+        default: return;
+      }
+      this.broadcast();
+    }
+    startDlg(npc) {
+      const D = this.C.dlg[npc]; if (!D) return;
+      this.S.dlg = { npc, node: null, log: [], k: (this.S.dlg ? this.S.dlg.k : 0) + 1 + Math.floor(Math.random() * 1000) };
+      this.enter(D.start, null);
+    }
+    enter(id, by) {
+      const S = this.S, Dl = S.dlg; if (!Dl) return;
+      const D = this.C.dlg[Dl.npc], N = D[id]; if (!N) { S.dlg = null; return; }
+      Dl.node = id;
+      Dl.log.push({ s: N.s, t: N.t });
+      (N.v || []).forEach(([r, sk, t]) => Dl.log.push({ s: 'v', r, sk, t }));
+      if (N.clue) this.addClue(N.clue, by || (N.v && N.v[0] ? N.v[0][0] : this.role));
+      if (N.set) [].concat(N.set).forEach((f) => (S.F[f] = 1));
+    }
+    optsOf(npc, id) {
+      const D = this.C.dlg[npc], N = D[id]; if (!N) return [];
+      if (N.o) return N.o.map((o, i) => ({ ...o, i, used: !!this.S.U[`${npc}.${id}.${i}`] })).filter((o) => (!o.used || o.end || o.act) && this.has(o.need) && !(o.not && this.has(o.not)));
+      return [{ t: 'Дальше', go: N.next || D.start, i: 0, cont: 1 }];
+    }
+    choose(r, i) {
+      const S = this.S, Dl = S.dlg; if (!Dl || S.chk) return;
+      const o = this.optsOf(Dl.npc, Dl.node).find((x) => x.i === i); if (!o) return;
+      if (o.r && o.r !== r) return;
+      if (!o.cont) { S.U[`${Dl.npc}.${Dl.node}.${i}`] = 1; Dl.log.push({ s: r, t: o.t }); }
+      if (o.clue) this.addClue(o.clue, r);
+      if (o.set) [].concat(o.set).forEach((f) => (S.F[f] = 1));
+      if (o.ck) { S.chk = { id: Math.random(), r: o.r || r, sk: o.ck[0], dc: o.ck[1], sup: 0, ok: o.ok, no: o.no }; }
+      else if (o.end) S.dlg = null;
+      else if (o.act === 'arrest') { S.dlg = null; S.ph = 'ending'; S.end = { v: {} }; this.ev({ k: 'arrest' }); }
+      else this.enter(o.go, r);
+      this.broadcast();
+    }
+
+    // ================= События =================
+    onEv(e) {
+      const me = e.r === this.role || e.by === this.role;
+      switch (e.k) {
+        case 'clue': {
+          const c = this.C.clues[e.id];
+          if (e.by === this.role) { this.toast(`${c.ic} Улика: <b>${esc(c.t)}</b>`); SFX.play('chime'); }
+          else this.toast(`${c.ic} ${this.nm(e.by)} нашёл(ла): <b>${esc(c.t)}</b>`);
+          this.pulse('#nrBoard'); break;
+        }
+        case 'insp': {
+          const H = this.C.locs[e.loc].hot.find((x) => x.id === e.id);
+          if (me) { SFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); }
+          else this.toast(`${ROLE[e.r].ic} ${this.nm(e.r)} осматривает: «${esc(H.t)}»`);
+          break;
+        }
+        case 'code': if (e.ok) { SFX.play('win'); this.note = null; this.renderNote(); this.showText('Шкатулка открыта', e.txt); } else if (me) { SFX.play('fail'); this.toast('Шкатулка не открылась. Код другой.'); } break;
+        case 'go': SFX.play('whoosh'); this.fadeFlash(); break;
+        case 'ded': SFX.play(e.ok ? 'magic' : 'fail'); if (!e.ok) this.toast('Вы сошлись, но вывод неверный. Перечитайте улики.'); break;
+        case 'accuse': setTimeout(() => { if (this.dead || this.S.ph !== 'scene') return; SFX.play('bellLow'); this.showText('Пазл сложился', 'Марк Сорель. Он был у Лины, у него был экстрактор, и у него была причина. Кабинет Марка — над залом «Синего кита». Пора поговорить начистоту.'); }, 900); break;
+        case 'arrest': SFX.play('thunder'); break;
+      }
+    }
+
+    // ================= Интерфейс =================
+    build() {
+      const el = (this.el = h(`<div class="nr ph-load">
+        <div class="nr-view"><div class="nr-frame"><img class="nr-bg" alt=""><div class="nr-hots"></div></div><canvas class="nr-rain"></canvas><div class="nr-vig"></div><div class="nr-flash"></div></div>
+        <div class="nr-top">
+          <div class="nr-loc"><b></b><span></span></div>
+          <div class="nr-btns">
+            <button class="nr-tb" id="nrMap">🗺️<span>Город</span></button>
+            <button class="nr-tb" id="nrBoard">📋<span>Улики</span><i class="nr-badge"></i></button>
+            <button class="nr-tb" id="nrHint">💡</button>
+          </div>
+        </div>
+        <img class="nr-bigp" alt="">
+        <div class="nr-role"></div>
+        <div class="nr-dlg"><div class="nr-dp"><img alt=""><div><b></b><span></span></div></div><div class="nr-log"></div><div class="nr-chk"></div><div class="nr-opts"></div></div>
+        <div class="nr-mapui"><div class="nr-mapsel"></div><div class="nr-places"></div></div>
+        <div class="nr-ov"></div>
+        <div class="nr-note"></div>
+        <div class="nr-board"></div>
+      </div>`));
+      this.ctx.ui.appendChild(el);
+      this.q = (s) => el.querySelector(s);
+      this.rainCv = this.q('.nr-rain');
+      this.q('#nrMap').onclick = () => { SFX.play('click'); if (this.S.ph === 'map') { const L = this.C.locs[this.S.loc]; this.ask('go', { loc: L.parent || this.S.loc }); } else this.ask('map'); };
+      this.q('#nrBoard').onclick = () => { SFX.play('click'); this.boardOpen = !this.boardOpen; this.renderBoard(); };
+      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('💡 Подсказка', hnt ? hnt[1] : 'Вы на верном пути.'); };
+      this.q('.nr-log').onclick = () => this.skipType();
+      this.q('.nr-role').innerHTML = `${ROLE[this.role].ic} Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>`;
+    }
+    toast(s, ms) { this.ctx.toast(s, ms || 3200); }
+    pulse(sel) { const b = this.q(sel); if (!b) return; b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+    fadeFlash() { const f = this.q('.nr-flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+
+    apply(S) {
+      const prev = this.S; this.S = S;
+      if (S.ph !== 'scene' && this.note) { this.note = null; this.renderNote(); }
+      if (prev && prev.ph !== S.ph && S.ph !== 'scene' && S.ph !== 'map') { const nb = this.q('.nr-note'); nb.classList.remove('on'); nb.innerHTML = ''; }
+      this.render(!prev || prev.ph !== S.ph || prev.loc !== S.loc);
+    }
+    render(big) {
+      const S = this.S, C = this.C, el = this.el; if (!S) return;
+      el.className = `nr ph-${S.ph}${S.dlg ? ' talking' : ''}`;
+      const L = C.locs[S.loc];
+      this.q('.nr-loc b').textContent = S.ph === 'map' ? 'Нижний Петроград' : L.n;
+      this.q('.nr-loc span').textContent = S.ph === 'map' ? 'выберите, куда ехать' : L.sub;
+      this.q('#nrMap span').textContent = S.ph === 'map' ? 'Назад' : 'Город';
+      this.q('#nrMap').style.display = (S.ph === 'scene' && !S.dlg) || S.ph === 'map' ? '' : 'none';
+      const open = C.deductions.filter((D) => this.has(D.need) && !(S.D[D.id] && S.D[D.id].done)).length;
+      const b = this.q('.nr-badge'); b.textContent = open || ''; b.style.display = open ? '' : 'none';
+      if (S.ph === 'scene') this.renderScene(big);
+      this.renderDlg();
+      this.renderMapUI();
+      this.renderOv();
+      if (this.boardOpen) this.renderBoard();
+      if (this.note) this.renderNote();
+    }
+
+    // ---------- Сцена ----------
+    renderScene(big) {
+      const S = this.S, L = this.C.locs[S.loc], img = this.q('.nr-bg'), url = ART.url(L.bg);
+      if (img.dataset.k !== L.bg + (this.artReady ? 1 : 0)) { img.dataset.k = L.bg + (this.artReady ? 1 : 0); img.classList.remove('in'); img.onload = () => img.classList.add('in'); img.src = url; }
+      const box = this.q('.nr-hots');
+      box.innerHTML = L.hot.filter((H) => this.has(H.need)).map((H) => {
+        const cls = H.go ? 'go' : H.talk ? 'talk' : H.r;
+        const done = !H.go && !H.talk && (H.r === '*' ? S.I[`${S.loc}.${H.id}.${this.role}`] : S.I[`${S.loc}.${H.id}.${H.r}`]);
+        const mine = H.r === '*' || H.r === this.role;
+        const p = H.talk ? this.C.people[H.talk === 'final' ? 'mark' : H.talk] : null;
+        return `<button class="nr-hot ${cls}${done ? ' done' : ''}${mine ? '' : ' theirs'}" data-id="${H.id}" style="left:${H.x}%;top:${H.y}%">
+          ${p ? `<img src="${ART.url(p.p)}" alt="">` : '<i></i>'}<span>${H.talk ? '💬 ' : !mine ? ROLE[H.r].ic + ' ' : ''}${esc(H.t)}</span></button>`;
+      }).join('');
+      box.querySelectorAll('.nr-hot').forEach((bt) => (bt.onclick = () => {
+        const H = L.hot.find((x) => x.id === bt.dataset.id);
+        if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { SFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
+        SFX.play('click'); this.ask('hot', { id: H.id });
+      }));
+      this.layoutFrame();
+    }
+    layoutFrame() {
+      // сцена 16:9 «cover»: точки привязаны к картинке, а не к экрану
+      const f = this.q('.nr-frame'), W = innerWidth, H = innerHeight; let w = W, hh = (W * 9) / 16; if (hh < H) { hh = H; w = (H * 16) / 9; }
+      const fl = (W - w) / 2, ft = (H - hh) / 2;
+      f.style.width = `${w}px`; f.style.height = `${hh}px`; f.style.left = `${fl}px`; f.style.top = `${ft}px`;
+      // на узком экране края картинки обрезаны — точки не должны уходить за экран
+      const L = this.C.locs[this.S.loc], my = 64;
+      this.q('.nr-hots').querySelectorAll('.nr-hot').forEach((b) => {
+        const H0 = L.hot.find((x) => x.id === b.dataset.id); if (!H0) return;
+        const half = Math.max(30, b.offsetWidth / 2 + 8), x = Math.max(half, Math.min(W - half, fl + (H0.x / 100) * w)) - fl, y = Math.max(my, Math.min(H - 50, ft + (H0.y / 100) * hh)) - ft;
+        b.style.left = `${x}px`; b.style.top = `${y}px`;
+      });
+    }
+    showNote(loc, id) { this.note = { loc, id }; this.renderNote(); }
+    renderNote() {
+      const box = this.q('.nr-note'); if (!this.note) { box.classList.remove('on'); box.innerHTML = ''; return; }
+      const S = this.S, H = this.C.locs[this.note.loc].hot.find((x) => x.id === this.note.id); if (!H) return;
+      const txt = H.txt && typeof H.txt === 'object' ? H.txt[this.role] : H.txt;
+      const codeUI = H.code && S.C[H.code.need] && !S.F[H.code.set];
+      const c = H.clue && this.C.clues[H.clue];
+      box.innerHTML = `<div class="nr-card ${this.role}"><div class="nr-k">${ROLE[this.role].ic} ${ROLE[this.role].verb} · ${esc(H.t)}</div>
+        <p>${esc(this.fill(txt || ''))}</p>
+        ${S.F[H.code && H.code.set] ? `<p class="nr-ok">${esc(H.code.ok)}</p>` : ''}
+        ${c ? `<div class="nr-got">${c.ic} В доску улик: <b>${esc(c.t)}</b></div>` : ''}
+        ${codeUI ? `<div class="nr-code"><input inputmode="numeric" maxlength="4" placeholder="····"><button class="nr-btn" id="nrCode">Открыть</button></div>` : ''}
+        <button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
+      box.classList.add('on');
+      $('#nrNoteX', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); };
+      if (codeUI) { const inp = $('input', box); const go = () => { const v = inp.value.replace(/\D/g, ''); if (v.length === 4) this.ask('code', { id: H.id, v }); }; $('#nrCode', box).onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); }; }
+    }
+    showText(title, text) {
+      const box = this.q('.nr-note');
+      box.innerHTML = `<div class="nr-card"><div class="nr-k">${esc(title)}</div><p>${esc(this.fill(text))}</p><button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
+      box.classList.add('on'); this.note = null;
+      $('#nrNoteX', box).onclick = () => { SFX.play('click'); box.classList.remove('on'); box.innerHTML = ''; };
+    }
+
+    // ---------- Диалог ----------
+    renderDlg() {
+      const S = this.S, Dl = S.dlg, box = this.q('.nr-dlg');
+      if (!Dl || S.ph !== 'scene') { this._dlgKey = null; return; }
+      const P = this.C.people[Dl.npc === 'final' ? 'mark' : Dl.npc], log = this.q('.nr-log');
+      if (this._dlgKey !== Dl.k) {
+        this._dlgKey = Dl.k; this.logN = 0; log.innerHTML = ''; this.skipType();
+        $('.nr-dp img', box).src = ART.url(P.p); const bp = this.q('.nr-bigp'); bp.classList.remove('in'); bp.onload = () => bp.classList.add('in'); bp.src = ART.url(P.p); $('.nr-dp b', box).textContent = P.n; $('.nr-dp span', box).textContent = P.sub || '';
+        box.style.setProperty('--npc', P.c);
+      }
+      const fresh = this.logN > 0 || Dl.log.length <= 3;
+      for (; this.logN < Dl.log.length; this.logN++) log.appendChild(this.logLine(Dl.log[this.logN], fresh));
+      log.scrollTop = log.scrollHeight;
+      this.renderChk(); this.renderOpts();
+    }
+    logLine(e, anim) {
+      const P = this.C.people;
+      if (e.s === 'v') {
+        if (e.r !== this.role) return h(`<div class="nr-l vo other">💭 <i>${this.nm(e.r)}: внутренний голос что-то шепнул — спроси!</i></div>`);
+        const d = h(`<div class="nr-l vo"><b style="color:${SKC[e.sk]}">${esc(e.sk)}</b> — <span></span></div>`); this.type($('span', d), this.fill(e.t), anim); return d;
+      }
+      if (e.s === 'chk') return h(`<div class="nr-l ck ${e.ok ? 'ok' : 'no'}">🎲 ${esc(e.sk)} · ${DIFF(e.dc)} ${e.dc}: <b>${e.tot} — ${e.ok ? 'УСПЕХ' : 'ПРОВАЛ'}</b></div>`);
+      if (e.s === 'det' || e.s === 'emp') return h(`<div class="nr-l me"><b style="color:${ROLE[e.s].c}">${this.nm(e.s).toUpperCase()}</b> — ${esc(this.fill(e.t))}</div>`);
+      const p = P[e.s] || P.n;
+      const d = h(`<div class="nr-l"><b style="color:${p.c}">${esc(p.n).toUpperCase()}</b>${p.n ? ' — ' : ''}<span></span></div>`);
+      this.type($('span', d), this.fill(e.t), anim);
+      return d;
+    }
+    type(span, text, anim) {
+      if (!anim) { span.textContent = text; return; }
+      this.typing = this.typing || [];
+      this.typing.push({ span, text, i: 0 });
+      this.q('.nr-opts').classList.add('wait');
+    }
+    skipType() { (this.typing || []).forEach((t) => (t.span.textContent = t.text)); this.typing = []; const o = this.q('.nr-opts'); if (o) o.classList.remove('wait'); }
+    renderChk() {
+      const S = this.S, K = S.chk, box = this.q('.nr-chk');
+      if (!K) { box.innerHTML = ''; box.className = 'nr-chk'; this._chkId = null; return; }
+      const mine = K.r === this.role, sk = ROLE[K.r].sk[K.sk] || 0, pc = chance(K.dc - sk - K.sup);
+      const key = `${K.id}:${K.sup}:${!!K.res}`; if (this._chkKey === key) return; this._chkKey = key;
+      box.className = 'nr-chk on';
+      box.innerHTML = `<div class="nr-ckh"><b style="color:${SKC[K.sk]}">${esc(K.sk)}</b> · ${DIFF(K.dc)} (${K.dc}) · навык +${sk}${K.sup ? ' · поддержка +2' : ''} · шанс <b>${pc}%</b></div>
+        <div class="nr-dice"><i class="die">?</i><i class="die">?</i><span class="nr-res"></span></div>
+        <div class="nr-ckb">${K.res ? '' : mine ? `<button class="nr-btn" id="nrRoll">🎲 Бросить</button>${K.sup ? `<span class="nr-sup">🤝 ${this.nm(this.other)} поддерживает</span>` : `<span class="nr-sup dim">${this.nm(this.other)} может поддержать</span>`}`
+          : `${K.sup ? '<span class="nr-sup">🤝 Ты поддерживаешь: +2</span>' : '<button class="nr-btn alt" id="nrSup">🤝 Поддержать +2</button>'}<span class="nr-sup dim">бросает ${this.nm(K.r)}</span>`}</div>`;
+      if ($('#nrRoll', box)) $('#nrRoll', box).onclick = () => { SFX.play('card'); this.ask('roll'); };
+      if ($('#nrSup', box)) $('#nrSup', box).onclick = () => { SFX.play('pop'); this.ask('sup'); };
+      if (K.res) {
+        const dice = box.querySelectorAll('.die'), res = $('.nr-res', box); let n = 0;
+        const iv = setInterval(() => { n++; dice[0].textContent = 1 + Math.floor(Math.random() * 6); dice[1].textContent = 1 + Math.floor(Math.random() * 6); SFX.play('tick');
+          if (n > 9) { clearInterval(iv); dice[0].textContent = K.res.d1; dice[1].textContent = K.res.d2; res.innerHTML = `${K.res.d1}+${K.res.d2}+${K.res.sk}${K.sup ? '+2' : ''} = <b>${K.res.tot}</b> · ${K.res.ok ? '<em class="ok">УСПЕХ</em>' : '<em class="no">ПРОВАЛ</em>'}`; SFX.play(K.res.ok ? 'win' : 'fail'); box.classList.add(K.res.ok ? 'ok' : 'no'); } }, 80);
+      }
+    }
+    renderOpts() {
+      const S = this.S, Dl = S.dlg, box = this.q('.nr-opts');
+      if (S.chk) { box.innerHTML = ''; return; }
+      const os = this.optsOf(Dl.npc, Dl.node);
+      box.innerHTML = os.map((o, n) => {
+        const mine = !o.r || o.r === this.role;
+        const tag = o.ck ? `<em style="color:${SKC[o.ck[0]]}">[${esc(o.ck[0])} · ${DIFF(o.ck[1])}]</em> ` : '';
+        const who = o.r ? `<u style="color:${ROLE[o.r].c}">${ROLE[o.r].ic}</u>` : '';
+        return `<button class="nr-opt${mine ? '' : ' theirs'}${o.end ? ' end' : ''}" data-i="${o.i}"><span class="n">${n + 1}.</span>${who}<span>${tag}${esc(this.fill(o.t))}${mine ? '' : ` <small>— только ${ROLE[o.r].n.toLowerCase()}</small>`}</span></button>`;
+      }).join('');
+      box.querySelectorAll('.nr-opt').forEach((b) => (b.onclick = () => {
+        if (b.classList.contains('theirs')) { SFX.play('fail'); this.toast(`Этот вариант выбирает ${this.nm(this.other)}`); return; }
+        SFX.play('click'); this.skipType(); this.ask('opt', { i: +b.dataset.i });
+      }));
+    }
+
+    // ---------- Город (интерфейс) ----------
+    renderMapUI() {
+      const S = this.S, C = this.C; if (S.ph !== 'map') return;
+      const L = C.locs[S.loc]; const cur = L.parent || S.loc;
+      if (!this.sel || !C.locs[this.sel].open(S.F)) this.sel = cur;
+      this.q('.nr-places').innerHTML = C.map.map((id) => {
+        const P = C.locs[id], op = P.open(S.F);
+        return `<button class="nr-place${op ? '' : ' locked'}${id === this.sel ? ' sel' : ''}" data-id="${id}" style="--c:${P.c}"><b>${op ? esc(P.n) : '???'}</b><span>${op ? (id === cur ? 'вы здесь' : esc(P.sub)) : 'ещё не известно'}</span></button>`;
+      }).join('');
+      this.q('.nr-places').querySelectorAll('.nr-place').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { SFX.play('fail'); return; } SFX.play('pop'); this.sel = b.dataset.id; this.renderMapUI(); }));
+      const P = C.locs[this.sel];
+      this.q('.nr-mapsel').innerHTML = `<b style="color:${P.c}">${esc(P.n)}</b><span>${esc(P.sub)}</span><button class="nr-btn" id="nrGo">Ехать →</button>`;
+      $('#nrGo', this.q('.nr-mapsel')).onclick = () => { SFX.play('click'); this.ask('go', { loc: this.sel }); };
+    }
+
+    // ---------- Оверлеи: меню, вступление, финал ----------
+    renderOv() {
+      const S = this.S, C = this.C, box = this.q('.nr-ov');
+      const key = `${S.ph}:${S.intro}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
+      if (this._ovKey === key) return; this._ovKey = key;
+      if (S.ph === 'menu') {
+        const sv = Store.get(SAVE, null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
+        box.innerHTML = `<div class="nr-cover"><img src="${ART.url(C.cover)}" alt=""><div class="nr-ttl"><small>КИБЕР-НУАР ДЛЯ ДВОИХ</small><h1>НЕОНОВЫЙ ДОЖДЬ</h1><h2>Дело №${C.num}. ${esc(C.title)}</h2>
+          <p>${ROLE[this.role].ic} Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${ROLE[this.other].ic} ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
+          <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить ▸</button>' : ''}</div>
+          <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
+        $('#nrStart', box).onclick = () => { SFX.play('thunder'); this.ask('start'); };
+        if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { SFX.play('click'); this.ask('cont'); };
+      } else if (S.ph === 'intro') {
+        const [img, text] = C.intro[S.intro];
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? 'Войти в квартиру ▸' : 'Дальше ▸'}</button></div></div>`;
+        const p = $('p', box), full = this.fill(text); let i = 0;
+        clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
+        $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
+        $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('intro', { i: S.intro }); };
+      } else if (S.ph === 'ending') {
+        const E = C.ending, mine = S.end.v[this.role], theirs = S.end.v[this.other];
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><p>${esc(E.q)}</p>
+          ${S.F.boxOpen ? `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}${theirs === o.id ? ' theirs' : ''}" data-v="${o.id}"><b>${esc(o.t)}</b><span>${esc(o.d)}</span>
+              <small>${mine === o.id ? 'твой выбор' : ''}${mine === o.id && theirs === o.id ? ' · ' : ''}${theirs === o.id ? `выбор: ${this.nm(this.other)}` : ''}</small></button>`).join('')}</div>
+            <p class="dim">${mine && theirs && mine !== theirs ? 'Вы выбрали по-разному — обсудите и решите вместе.' : 'Решение примется, когда вы оба выберете одно и то же.'}</p>`
+          : `<p class="dim">${esc(E.noBox)}</p><button class="nr-btn" data-v="none">Дальше ▸</button>`}</div></div>`;
+        box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.ask('vote', { v: b.dataset.v }); }));
+      } else if (S.ph === 'end') {
+        const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length;
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ДЕЛО №${C.num} ЗАКРЫТО</div><p>${esc(E.text[S.end.choice] || E.text.none)}</p>
+          <div class="nr-stats"><span>🔎 Улик: <b>${nc}/${all}</b></span><span>🎲 Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>📋 Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span></div>
+          <p class="dim">${esc(E.after)}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
+        SFX.play('win');
+        $('#nrAgain', box).onclick = () => this.ask('menu');
+        $('#nrHub', box).onclick = () => this.ctx.exit();
+      } else box.innerHTML = '';
+    }
+
+    // ---------- Доска улик ----------
+    renderBoard() {
+      const box = this.q('.nr-board'), S = this.S, C = this.C;
+      if (!this.boardOpen) { box.classList.remove('on'); box.innerHTML = ''; return; }
+      box.classList.add('on');
+      const tab = this.tab || 'ded';
+      const clues = S.Co.map((id) => {
+        const c = C.clues[id], by = S.C[id], mine = by === this.role;
+        return `<div class="nr-clue ${by}"><div class="ic">${c.ic}</div><div><b>${esc(c.t)}</b><p>${mine ? esc(c.d) : `<i>Нашёл(ла) ${this.nm(by)} — спроси подробности</i>`}</p></div></div>`;
+      }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>';
+      const deds = C.deductions.map((D) => {
+        const st = S.D[D.id] || {}, ready = this.has(D.need), miss = D.need.filter((n) => !S.C[n]).length;
+        if (!ready) return `<div class="nr-ded locked"><b>${esc(D.q)}</b><p class="dim">🔒 Не хватает улик: ${miss}</p></div>`;
+        if (st.done) return `<div class="nr-ded done"><b>✓ ${esc(D.q)}</b><p>${esc(D.opts[D.ok])}</p><p class="dim">${esc(D.win)}</p></div>`;
+        return `<div class="nr-ded"><b>${esc(D.q)}</b><p class="dim">Улики: ${D.need.map((n) => C.clues[n].ic + ' ' + esc(C.clues[n].t)).join(' · ')}</p>
+          <div class="nr-dops">${D.opts.map((o, i) => `<button class="nr-dop${st[this.role] === i ? ' mine' : ''}${st[this.other] === i ? ' theirs' : ''}" data-d="${D.id}" data-i="${i}">${esc(o)}${st[this.other] === i ? `<small>${this.nm(this.other)}</small>` : ''}</button>`).join('')}</div>
+          ${st.msg === 'diff' ? '<p class="warn">Ваши ответы разные — договоритесь!</p>' : st.msg === 'wrong' ? '<p class="warn">Вы сошлись, но это неверно. Подумайте ещё.</p>' : ''}</div>`;
+      }).join('');
+      const notes = S.N[this.role].map((n) => `<div class="nr-clue ${this.role}"><div><b>${esc(n.t)}</b><p>${esc(this.fill(n.x))}</p></div></div>`).join('') || '<p class="dim">Здесь будут твои заметки об осмотренном.</p>';
+      box.innerHTML = `<div class="nr-bwrap"><div class="nr-bh"><b>📋 Доска улик</b><div class="nr-tabs">
+          <button data-t="ded" class="${tab === 'ded' ? 'on' : ''}">Выводы</button><button data-t="clues" class="${tab === 'clues' ? 'on' : ''}">Улики ${S.Co.length}</button><button data-t="notes" class="${tab === 'notes' ? 'on' : ''}">Мои заметки</button></div>
+          <button class="nr-x" id="nrBX">✕</button></div>
+        <div class="nr-bb">${tab === 'ded' ? deds : tab === 'clues' ? clues : notes}</div></div>`;
+      $('#nrBX', box).onclick = () => { SFX.play('click'); this.boardOpen = false; this.renderBoard(); };
+      box.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { SFX.play('click'); this.tab = b.dataset.t; this.renderBoard(); }));
+      box.querySelectorAll('.nr-dop').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.ask('ded', { id: b.dataset.d, v: +b.dataset.i }); }));
+    }
+
+    // ================= 3D-город =================
+    init3d() {
+      if (this.dead) return;
+      const T = THREE, touch = this.ctx.me.touch, cv = this.ctx.canvas;
+      const r = (this.renderer = new T.WebGLRenderer({ canvas: cv, antialias: !touch }));
+      r.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? 1.25 : 2));
+      const sc = (this.scene = new T.Scene()); sc.background = new T.Color('#04050c'); sc.fog = new T.FogExp2('#0a0d1c', 0.021);
+      this.cam = new T.PerspectiveCamera(48, 1, 0.1, 400);
+      sc.add(new T.HemisphereLight('#5a6ab8', '#0a0814', 0.55));
+      const dl = new T.DirectionalLight('#8ea0ff', 0.35); dl.position.set(-20, 40, 10); sc.add(dl);
+      const cnv = (w, hh, f) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; f(c.getContext('2d'), w, hh); const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; };
+      // земля с улицами
+      const gt = cnv(512, 512, (g, w) => { g.fillStyle = '#07080f'; g.fillRect(0, 0, w, w); g.strokeStyle = 'rgba(94,231,255,0.18)'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, w); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } g.fillStyle = 'rgba(255,94,200,0.12)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * w, 6, 2); });
+      gt.wrapS = gt.wrapT = T.RepeatWrapping; gt.repeat.set(5, 5);
+      const ground = new T.Mesh(new T.PlaneGeometry(240, 240), new T.MeshStandardMaterial({ color: '#0c0f1c', roughness: 0.4, metalness: 0.3, emissive: '#ffffff', emissiveMap: gt, emissiveIntensity: 0.9 }));
+      ground.rotation.x = -Math.PI / 2; sc.add(ground);
+      // окна
+      const winTex = [0, 1, 2].map((k) => cnv(64, 128, (g, w, hh) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, hh); for (let y = 4; y < hh; y += 8) for (let x = 3; x < w; x += 7) if (Math.random() < 0.28 + k * 0.06) { g.fillStyle = Math.random() < 0.75 ? ['#ffd59a', '#9fd8ff', '#ff9ad8'][k] : '#ffffff'; g.globalAlpha = 0.4 + Math.random() * 0.6; g.fillRect(x, y, 4, 4); } g.globalAlpha = 1; }));
+      winTex.forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.NearestFilter; });
+      const mats = {}; const matFor = (k, hgt) => { const hb = Math.max(1, Math.round(hgt / 6)); const id = `${k}:${hb}`; if (!mats[id]) { const t = winTex[k].clone(); t.needsUpdate = true; t.repeat.set(1, hb * 0.5); mats[id] = new T.MeshStandardMaterial({ color: '#0b0d18', roughness: 0.7, metalness: 0.2, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.1 }); } return mats[id]; };
+      const box = new T.BoxGeometry(1, 1, 1);
+      const spots = this.C.map.map((id) => this.C.locs[id].pos);
+      const NEON = ['#ff3fa8', '#5ee7ff', '#c6ff5e', '#ffd36b', '#b48cff'];
+      for (let gx = -54; gx <= 54; gx += 7) for (let gz = -54; gz <= 54; gz += 7) {
+        if (spots.some(([x, z]) => Math.hypot(gx - x, gz - z) < 6)) continue;
+        if (Math.random() < 0.12) continue;
+        const far = Math.hypot(gx, gz), hgt = far > 36 ? 3 + Math.random() * 6 : 4 + Math.random() * (far < 14 ? 12 : 24);
+        const w = 3.5 + Math.random() * 2.2, d = 3.5 + Math.random() * 2.2;
+        const m = new T.Mesh(box, matFor(Math.floor(Math.random() * 3), hgt)); m.scale.set(w, hgt, d); m.position.set(gx + (Math.random() - 0.5) * 1.5, hgt / 2, gz + (Math.random() - 0.5) * 1.5); sc.add(m);
+        if (Math.random() < 0.35) { const s = new T.Mesh(box, new T.MeshBasicMaterial({ color: NEON[Math.floor(Math.random() * NEON.length)] })); const side = Math.random() < 0.5; s.scale.set(side ? w + 0.1 : 0.14, 0.22, side ? 0.14 : d + 0.1); s.position.set(m.position.x + (side ? 0 : w / 2), hgt - 0.3, m.position.z + (side ? d / 2 : 0)); sc.add(s); }
+      }
+      // вывески
+      const signTex = (text, col) => cnv(512, 128, (g, w, hh) => { g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, hh); g.font = '700 70px "PT Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(text, w / 2, hh / 2); g.shadowBlur = 0; g.fillStyle = '#ffffff'; g.globalAlpha = 0.55; g.fillText(text, w / 2, hh / 2); });
+      const sign = (text, col, x, y, z, ry, sz = 6) => { const m = new T.Mesh(new T.PlaneGeometry(sz, sz / 4), new T.MeshBasicMaterial({ map: signTex(text, col), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; sc.add(m); return m; };
+      [['ЛАПША 24', '#ffd36b'], ['ПАМЯТЬ В КРЕДИТ', '#5ee7ff'], ['SOREL REC', '#e8c27a'], ['LINA·2', '#ff3fa8'], ['ОТЕЛЬ', '#c6ff5e'], ['СНЫ ОПТОМ', '#b48cff'], ['24/7', '#ff9a5e'], ['ИМПЛАНТЫ', '#5ee7ff']]
+        .forEach(([t, c], i) => { const a = (i / 8) * Math.PI * 2 + 0.3, rr = 22 + (i % 3) * 9; sign(t, c, Math.cos(a) * rr, 9 + (i % 4) * 4, Math.sin(a) * rr, -a + Math.PI / 2, 7); });
+      // места дела
+      this.pins = [];
+      this.C.map.forEach((id) => {
+        const L = this.C.locs[id], [x, z] = L.pos, col = new T.Color(L.c), g = new T.Group(); g.position.set(x, 0, z);
+        const hgt = 10 + (id === 'apt' ? 16 : 4);
+        const b = new T.Mesh(box, matFor(1, hgt)); b.scale.set(6, hgt, 6); b.position.y = hgt / 2; g.add(b);
+        const beam = new T.Mesh(new T.CylinderGeometry(0.7, 1.6, 70, 20, 1, true), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.position.y = 35; g.add(beam);
+        const ring = new T.Mesh(new T.RingGeometry(4, 4.6, 48), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+        const sg = sign(L.sign, L.c, 0, hgt + 2.2, 0, 0, 9); sc.remove(sg); g.add(sg);
+        const pl = new T.PointLight(col, 2.2, 26); pl.position.set(0, 4, 0); g.add(pl);
+        const hit = new T.Mesh(new T.CylinderGeometry(5, 5, hgt + 6, 8), new T.MeshBasicMaterial({ visible: false })); hit.position.y = (hgt + 6) / 2; hit.userData.id = id; g.add(hit);
+        sc.add(g); this.pins.push({ id, g, beam, ring, sign: sg, hit, b });
+      });
+      // дождь
+      const N = touch ? 1400 : 3200, pos = new Float32Array(N * 6); this.rain3 = { N, pos, v: new Float32Array(N) };
+      for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 120, y = Math.random() * 60, z = (Math.random() - 0.5) * 120; pos.set([x, y, z, x - 0.12, y - 1.2, z], i * 6); this.rain3.v[i] = 28 + Math.random() * 14; }
+      const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(pos, 3));
+      this.rainMesh = new T.LineSegments(rg, new T.LineBasicMaterial({ color: '#9fb4e8', transparent: true, opacity: 0.38 })); sc.add(this.rainMesh);
+      // летающие машины
+      this.cars = [];
+      for (let i = 0; i < (touch ? 10 : 18); i++) {
+        const g = new T.Group(); const body = new T.Mesh(box, new T.MeshStandardMaterial({ color: '#15182a', metalness: 0.6, roughness: 0.4 })); body.scale.set(1.6, 0.5, 0.8); g.add(body);
+        const tl = new T.Mesh(box, new T.MeshBasicMaterial({ color: '#ff2a4a' })); tl.scale.set(0.1, 0.15, 0.7); tl.position.x = -0.82; g.add(tl);
+        const hl = new T.Mesh(box, new T.MeshBasicMaterial({ color: '#cfefff' })); hl.scale.set(0.1, 0.12, 0.6); hl.position.x = 0.82; g.add(hl);
+        const ax = Math.random() < 0.5, lane = (Math.floor(Math.random() * 14) - 7) * 7 + 3.5, alt = 9 + Math.random() * 16, sp = (8 + Math.random() * 10) * (Math.random() < 0.5 ? 1 : -1);
+        g.position.set(ax ? Math.random() * 120 - 60 : lane, alt, ax ? lane : Math.random() * 120 - 60); g.rotation.y = ax ? (sp > 0 ? 0 : Math.PI) : (sp > 0 ? -Math.PI / 2 : Math.PI / 2);
+        sc.add(g); this.cars.push({ g, ax, sp });
+      }
+      // камера: облёт и перетаскивание
+      this.orb = { a: 0.6, r: 46, y: 46, ta: 0.6, tr: 46, ty: 46, tx: 0, tz: 0, x: 0, z: 0, drag: null };
+      const ray = new T.Raycaster(), mv = new T.Vector2();
+      cv.addEventListener('pointerdown', (this._pd = (e) => { if (!this.S || this.S.ph !== 'map') return; this.orb.drag = { x: e.clientX, y: e.clientY, a: this.orb.ta, moved: 0 }; }));
+      addEventListener('pointermove', (this._pm = (e) => { const D = this.orb.drag; if (!D) return; const dx = e.clientX - D.x; D.moved = Math.max(D.moved, Math.abs(dx) + Math.abs(e.clientY - D.y)); this.orb.ta = D.a - dx * 0.006; }));
+      addEventListener('pointerup', (this._pu = (e) => {
+        const D = this.orb.drag; this.orb.drag = null; if (!D || D.moved > 8 || !this.S || this.S.ph !== 'map') return;
+        mv.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, this.cam);
+        const hit = ray.intersectObjects(this.pins.map((p) => p.hit))[0]; if (!hit) return;
+        const id = hit.object.userData.id; if (!this.C.locs[id].open(this.S.F)) { SFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; }
+        SFX.play('pop'); this.sel = id; this.renderMapUI();
+      }));
+      cv.addEventListener('wheel', (this._wh = (e) => { if (this.S && this.S.ph === 'map') { this.orb.tr = Math.max(28, Math.min(70, this.orb.tr + e.deltaY * 0.03)); this.orb.ty = this.orb.tr; } }), { passive: true });
+      this._resize = () => this.resize(); addEventListener('resize', this._resize); this.resize();
+      this.ready3 = true;
+    }
+    resize() {
+      if (this.renderer) { const w = innerWidth, hh = innerHeight; this.renderer.setSize(w, hh, false); this.cam.aspect = w / hh; this.cam.fov = hh < 500 ? 56 : 48; this.cam.updateProjectionMatrix(); }
+      if (this.S && this.S.ph === 'scene') this.layoutFrame();
+      const c = this.rainCv; if (c) { const d = Math.min(devicePixelRatio || 1, 1.5); c.width = innerWidth * d; c.height = innerHeight * d; }
+    }
+
+    // ================= Кадр =================
+    frame(dt, t) {
+      this.t = t; const S = this.S;
+      // печатная машинка в диалоге
+      if (this.typing && this.typing.length) {
+        const cur = this.typing[0]; cur.i += Math.max(1, Math.round(dt * 70)); cur.span.textContent = cur.text.slice(0, cur.i);
+        if (cur.i >= cur.text.length) { this.typing.shift(); if (!this.typing.length) this.q('.nr-opts').classList.remove('wait'); }
+        const log = this.q('.nr-log'); log.scrollTop = log.scrollHeight;
+      }
+      if (!S) return;
+      const cv = this.ctx.canvas, map = S.ph === 'map' && this.ready3;
+      cv.style.visibility = map ? 'visible' : 'hidden';
+      if (map) this.draw3d(dt, t);
+      else if (S.ph === 'scene') this.drawRain(dt, t);
+    }
+    draw3d(dt, t) {
+      const O = this.orb, S = this.S;
+      if (!O.drag) O.ta += dt * 0.04;
+      const sel = this.sel && this.C.locs[this.sel].pos;
+      O.tx = sel ? sel[0] * 0.55 : 0; O.tz = sel ? sel[1] * 0.55 : 0;
+      const k = Math.min(1, dt * 2.5); O.a += (O.ta - O.a) * k; O.r += (O.tr - O.r) * k; O.y += (O.ty - O.y) * k; O.x += (O.tx - O.x) * k; O.z += (O.tz - O.z) * k;
+      this.cam.position.set(O.x + Math.cos(O.a) * O.r, O.y, O.z + Math.sin(O.a) * O.r); this.cam.lookAt(O.x, 4, O.z);
+      this.pins.forEach((p) => {
+        const op = this.C.locs[p.id].open(S.F), on = p.id === this.sel;
+        p.beam.visible = op; p.ring.material.opacity = op ? 0.5 + Math.sin(t * 3) * 0.3 : 0.15; p.sign.material.opacity = op ? 1 : 0.15;
+        p.ring.scale.setScalar(on ? 1.2 + Math.sin(t * 4) * 0.08 : 1); p.beam.material.opacity = on ? 0.3 : 0.12;
+        p.sign.lookAt(this.cam.position.x, p.sign.getWorldPosition(new THREE.Vector3()).y, this.cam.position.z);
+      });
+      const R = this.rain3, pos = R.pos;
+      for (let i = 0; i < R.N; i++) { const o = i * 6, d = R.v[i] * dt; pos[o + 1] -= d; pos[o + 4] -= d; if (pos[o + 4] < 0) { const y = 55 + Math.random() * 8; pos[o + 1] = y; pos[o + 4] = y - 1.2; } }
+      this.rainMesh.geometry.attributes.position.needsUpdate = true;
+      this.rainMesh.position.set(O.x, 0, O.z);
+      this.cars.forEach((c) => { const p = c.g.position; if (c.ax) { p.x += c.sp * dt; if (p.x > 64) p.x = -64; if (p.x < -64) p.x = 64; } else { p.z += c.sp * dt; if (p.z > 64) p.z = -64; if (p.z < -64) p.z = 64; } });
+      this.renderer.render(this.scene, this.cam);
+    }
+    drawRain(dt, t) {
+      const c = this.rainCv; if (!c || !c.width) return; const g = c.getContext('2d'), W = c.width, H = c.height;
+      if (!this.drops) this.drops = Array.from({ length: this.ctx.me.touch ? 90 : 180 }, () => ({ x: Math.random(), y: Math.random(), l: 0.02 + Math.random() * 0.05, v: 0.9 + Math.random() * 0.8 }));
+      g.clearRect(0, 0, W, H); g.strokeStyle = 'rgba(190,210,255,0.22)'; g.lineWidth = 1;
+      g.beginPath();
+      for (const d of this.drops) { d.y += d.v * dt; if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); } const x = d.x * W, y = d.y * H; g.moveTo(x, y); g.lineTo(x - d.l * H * 0.15, y + d.l * H); }
+      g.stroke();
+    }
+
+    // ================= Звук: дождь и гул неона =================
+    startAmb() {
+      const ac = SFX.ac; if (!ac || this.amb) return;
+      try {
+        const out = ac.createGain(); out.gain.value = SFX.muted ? 0 : 1; out.connect(SFX.master || ac.destination);
+        const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const rain = ac.createBufferSource(); rain.buffer = buf; rain.loop = true;
+        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.4;
+        const rg = ac.createGain(); rg.gain.value = 0.05; rain.connect(bp); bp.connect(rg); rg.connect(out); rain.start();
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 4;
+        const dg = ac.createGain(); dg.gain.value = 0.035; lp.connect(dg); dg.connect(out);
+        const oscs = [55, 82.41, 110.3].map((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); return o; });
+        const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 160; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+        this.amb = { out, nodes: [rain, lfo, ...oscs] };
+      } catch (e) { this.amb = null; }
+    }
+
+    resync() { if (this.ctx.isHost && this.S) this.broadcast(); }
+    destroy() {
+      this.dead = true; clearInterval(this._iv);
+      if (this.amb) { try { this.amb.out.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.2); this.amb.nodes.forEach((n) => n.stop(SFX.ac.currentTime + 1)); } catch (e) {} }
+      if (this._resize) removeEventListener('resize', this._resize);
+      if (this._pm) { removeEventListener('pointermove', this._pm); removeEventListener('pointerup', this._pu); }
+      const cv = this.ctx.canvas; cv.style.visibility = '';
+      if (this._pd) cv.removeEventListener('pointerdown', this._pd);
+      if (this._wh) cv.removeEventListener('wheel', this._wh);
+      if (this.renderer) {
+        this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); }); });
+        this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss();
+      }
+    }
+  }
+})();
