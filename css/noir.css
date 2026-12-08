@@ -270,3 +270,69 @@
   .nr-tb { height: 40px; min-width: 0; padding: 0 12px; font-size: 12.5px; letter-spacing: 0.05em; }
 }
 @media (max-height: 520px) { .nr-tb { height: 42px; padding: 0 12px; font-size: 12.5px; } }
+
+/* ---------- Выбор ролей в стиле игры ---------- */
+.nrr { position: fixed; inset: 0; z-index: 6; overflow-y: auto; -webkit-overflow-scrolling: touch; color: #eee8f6; font-family: 'Exo 2', 'Tektur', sans-serif; background: #05040b; }
+.nrr-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; animation: nrKen 40s ease-in-out infinite alternate; }
+.nrr-bg.in { opacity: 1; }
+.nrr-shade { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(5, 4, 12, 0.35), rgba(5, 4, 12, 0.9) 75%), linear-gradient(0deg, rgba(5, 4, 12, 0.95), transparent 60%); }
+.nrr-in { position: relative; max-width: 1100px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; min-height: 100%; box-sizing: border-box; }
+.nrr-head { text-align: center; }
+.nrr-logo { width: min(560px, 86vw); opacity: 0; transition: opacity 0.8s; filter: drop-shadow(0 0 24px rgba(255, 63, 168, 0.45)); }
+.nrr-logo.in { opacity: 1; animation: nrrFlick 6s infinite; }
+@keyframes nrrFlick { 0%, 92%, 100% { opacity: 1; } 93% { opacity: 0.55; } 94% { opacity: 1; } 96% { opacity: 0.75; } }
+.nrr-title { font: 400 clamp(30px, 6vw, 60px)/1.1 'Orbitron', 'Russo One', sans-serif; margin: 8px 0; text-shadow: 0 0 18px #ff3fa8, 0 0 40px #ff3fa8; }
+.nrr-case { font: 600 clamp(13px, 1.6vw, 16px) 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #9fe9ff; text-shadow: 0 0 12px rgba(94, 231, 255, 0.6); }
+.nrr-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.nrr-card { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2); background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 18px 40px rgba(0, 0, 0, 0.5); transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s; }
+.nrr-card.mine { border-color: var(--c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 34px color-mix(in srgb, var(--c) 45%, transparent), 0 18px 40px rgba(0, 0, 0, 0.5); transform: translateY(-4px); }
+.nrr-pic { position: relative; aspect-ratio: 4 / 3.4; overflow: hidden; background: #0b0a14; }
+.nrr-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; opacity: 0; transition: opacity 0.8s, transform 6s ease-out; }
+.nrr-pic img.in { opacity: 1; }
+.nrr-card.mine .nrr-pic img { transform: scale(1.05); }
+.nrr-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8, 7, 16, 0.95), transparent 45%); }
+.nrr-who { position: absolute; top: 12px; left: 12px; z-index: 1; font: 700 13px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 12px; border-radius: 20px; background: rgba(5, 5, 12, 0.55); border: 1px solid rgba(255, 255, 255, 0.3); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.nrr-card.mine .nrr-who { border-color: var(--c); color: #fff; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
+.nrr-body { padding: 0 18px 18px; margin-top: -54px; position: relative; z-index: 1; }
+.nrr-body small { font: 600 13px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.25em; text-transform: uppercase; color: var(--c); }
+.nrr-body h3 { margin: 2px 0 8px; font: 400 clamp(24px, 3vw, 34px)/1.1 'Orbitron', 'Russo One', sans-serif; color: #fff; text-shadow: 0 0 18px color-mix(in srgb, var(--c) 70%, transparent); }
+.nrr-body p { margin: 0 0 10px; font-size: 16.5px; line-height: 1.45; color: #dcd6ea; }
+.nrr-sk { display: grid; gap: 6px; margin: 6px 0 12px; }
+.nrr-sk div { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 13px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.1em; }
+.nrr-sk i { display: flex; gap: 4px; }
+.nrr-sk b, .nrr-sk em { width: 26px; height: 8px; border-radius: 4px; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.nrr-sk em { background: rgba(255, 255, 255, 0.14); box-shadow: none; }
+.nrr-play { font-style: italic; color: #b9b2cc !important; }
+.nrr-ctrl { font: 600 12.5px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #9a94b0; }
+.nrr-ready { display: flex; justify-content: center; gap: 26px; font: 600 14px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #a9a3c0; }
+.nrr-ready b { color: #fff; }
+.nrr-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.nrr-btn { min-height: 52px; padding: 0 24px; border-radius: 14px; font: 700 15px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; cursor: pointer; background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)); border: 1px solid rgba(255, 255, 255, 0.28); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 26px rgba(0, 0, 0, 0.4); }
+.nrr-btn:hover { border-color: rgba(255, 255, 255, 0.55); }
+.nrr-btn.main { min-width: 200px; border-color: rgba(255, 94, 200, 0.7); text-shadow: 0 0 12px rgba(255, 94, 200, 0.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 26px rgba(255, 63, 168, 0.35), 0 8px 26px rgba(0, 0, 0, 0.4); }
+.nrr-rules { max-width: 760px; margin: 0 auto; padding: 10px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 15px; color: #c9c3da; }
+.nrr-rules summary { cursor: pointer; font: 600 14px 'Oxanium', 'Tektur', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.nrr-rules li { margin: 6px 0; }
+/* телефон стоя: карточки одна под другой, портрет сбоку */
+@media (max-width: 700px) {
+  .nrr-cards { grid-template-columns: 1fr; gap: 12px; }
+  .nrr-card { flex-direction: row; }
+  .nrr-pic { aspect-ratio: auto; width: 38%; flex-shrink: 0; }
+  .nrr-pic::after { background: linear-gradient(270deg, rgba(8, 7, 16, 0.9), transparent 50%); }
+  .nrr-body { margin-top: 0; padding: 12px 14px 12px 10px; }
+  .nrr-body h3 { font-size: 22px; } .nrr-body p { font-size: 15px; margin-bottom: 6px; }
+  .nrr-play { display: none; }
+  .nrr-sk b, .nrr-sk em { width: 18px; }
+  .nrr-who { top: 8px; left: 8px; font-size: 11px; padding: 4px 8px; }
+  .nrr-btns { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); }
+  .nrr-btn { flex: 1 1 auto; padding: 0 12px; font-size: 13px; }
+  .nrr-btn.main { flex-basis: 100%; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .nrr-logo { width: min(340px, 50vw); } .nrr-pic { aspect-ratio: 16 / 9; } .nrr-body { margin-top: -30px; } .nrr-body p { font-size: 14.5px; } .nrr-play { display: none; }
+}
+.nr-cover img.nr-logo { position: static; display: block; width: min(620px, 88vw); height: auto; margin: 4px 0 6px; animation: nrrFlick 6s infinite; filter: drop-shadow(0 0 22px rgba(255, 63, 168, 0.45)); }
+.nrr-in { padding-top: max(58px, calc(env(safe-area-inset-top) + 50px)); }
+@media (max-width: 700px) {
+  .nrr-btns { margin: 0 -16px; padding: 14px 16px max(10px, env(safe-area-inset-bottom)); bottom: 0; background: linear-gradient(0deg, rgba(5, 4, 11, 0.96) 60%, transparent); }
+}

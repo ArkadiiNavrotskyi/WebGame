@@ -1,5 +1,7 @@
 # Вырезает персонажей с зелёного листа GPT (сетка колонок × рядов) для «Неонового дождя».
 # Для каждого: n_<имя>.png — фигура в полный рост с прозрачным фоном, p_<имя>.jpg — портрет по плечи.
+# Приставки к имени: «+имя» — просто вырезать в имя.png без портрета; «#имя» — то же, но убрать ВЕСЬ зелёный
+# (для рамок, у которых зелёное внутри).
 # Запуск (через Blender, у него есть numpy и чтение webp):
 #   blender -b --python tools/noir-cut.py -- лист.webp art/noir 4 2 det,emp,lina,kai,mark,tulip,scholz,gleb
 import bpy, sys, numpy as np
@@ -22,6 +24,7 @@ def save(arr, path, fmt):
 cw, ch = W // cols, H // rows
 for k, name in enumerate(names):
     if not name or name == '-': continue
+    plain = name[0] in '+#'; allg = name[0] == '#'; name = name.lstrip('+#')
     r, c = divmod(k, cols)
     cell = px[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw].copy()
     R, G, B = cell[..., 0], cell[..., 1], cell[..., 2]
@@ -29,11 +32,12 @@ for k, name in enumerate(names):
     key = spill > 0.12  # явно зелёный фон
     # фон — только зелёное, связанное с краем клетки (зелёные глаза андроида не пропадут)
     bg = np.zeros_like(key); bg[0, :] = key[0, :]; bg[-1, :] = key[-1, :]; bg[:, 0] = key[:, 0]; bg[:, -1] = key[:, -1]
-    for _ in range(2000):
+    for _ in range(0 if allg else 2000):
         n = bg | np.roll(bg, 1, 0) | np.roll(bg, -1, 0) | np.roll(bg, 1, 1) | np.roll(bg, -1, 1)
         n &= key
         if (n == bg).all(): break
         bg = n
+    if allg: bg = key
     alpha = np.where(bg, 0.0, 1.0)
     # мягкий край: полупрозрачность по силе зелёного на границе
     edge = (~bg) & (np.roll(bg, 1, 0) | np.roll(bg, -1, 0) | np.roll(bg, 1, 1) | np.roll(bg, -1, 1))
@@ -51,7 +55,8 @@ for k, name in enumerate(names):
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     p = 3; y0, x0 = max(0, y0 - p), max(0, x0 - p); y1, x1 = min(ch, y1 + p), min(cw, x1 + p)
     rgba = np.dstack([col, alpha])[y0:y1, x0:x1]
-    save(rgba, f'{out}/n_{name}.png', 'PNG')
+    save(rgba, f'{out}/{name}.png' if plain else f'{out}/n_{name}.png', 'PNG')
+    if plain: print('CUT', name, x1 - x0, y1 - y0); continue
     # портрет: голова и плечи на тёмном фоне
     fh = y1 - y0; top = y0; hy = top + int(fh * 0.12)
     row = alpha[top:hy]; hx = int(np.mean(np.where(row > 0.5)[1])) if (row > 0.5).any() else (x0 + x1) // 2

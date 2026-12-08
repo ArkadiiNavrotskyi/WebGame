@@ -611,7 +611,8 @@ const App = {
         <div class="ico">${r.icon}</div><h3>${esc(r.name)}</h3><p>${r.desc}</p>
         <div class="ctrl">🎮 ${ctrlText(r, touch)}</div></div>`;
     }).join('')}</div>` : '';
-    const el = h(`
+    // у игры может быть свой экран выбора ролей (кнопки с теми же id: swap, ready, back)
+    const el = def.rolesScreen ? def.rolesScreen({ myIdx, myReady, peerReady, me: this.me, peer: this.peer || {}, esc }) : h(`
       <div class="panel rolewrap">
         <h2>${def.icon} ${esc(def.title)}</h2>
         <div class="desc">${esc(def.tagline)}</div>

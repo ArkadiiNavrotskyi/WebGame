@@ -98,6 +98,35 @@
     ],
     info() { const s = Store.get(SAVE, null); return s && s.ph && s.ph !== 'menu' ? (s.ph === 'end' ? 'дело №1 раскрыто ✓' : 'дело №1 · в процессе') : 'новое · кибер-нуар · 3D'; },
     create(ctx) { return new Noir(ctx); },
+    // свой экран выбора ролей: обложка, логотип и две большие карточки героев
+    rolesScreen(o) {
+      const ROLES = GAMES.noir.roles, esc2 = o.esc;
+      const ABOUT = {
+        det: { power: 'Сканер', what: 'Видит то, что оставили вещи: следы, отпечатки, журналы замков. Проверяет факты и давит на допросах.', play: 'Ходит по сценам, осматривает улики, сканирует людей.' },
+        emp: { power: 'Нейроэхо', what: 'Слышит то, что оставили люди: страх, ложь, эхо чувств в комнате. Чувствует, кто врёт.', play: 'Слушает эхо комнат, ловит ложь в диалогах, утешает и раскрывает.' },
+      };
+      const card = (r, i) => {
+        const mine = i === o.myIdx, R = ROLE[r.id], A = ABOUT[r.id], who = mine ? 'Ты' : esc2(o.peer.name || 'Друг');
+        const touch = mine ? o.me.touch : o.peer.touch, ready = mine ? o.myReady : o.peerReady;
+        return `<div class="nrr-card ${r.id}${mine ? ' mine' : ''}" style="--c:${R.c}">
+          <div class="nrr-pic"><img data-art="p_${r.id}" alt=""><span class="nrr-who">${who}${ready ? ' · готов(а)' : ''}</span></div>
+          <div class="nrr-body"><small>${esc2(A.power)}</small><h3>${esc2(r.name)}</h3><p>${esc2(A.what)}</p>
+            <div class="nrr-sk">${Object.entries(R.sk).map(([k, v]) => `<div><span>${k}</span><i>${'<b></b>'.repeat(v)}${'<em></em>'.repeat(3 - v)}</i></div>`).join('')}</div>
+            <p class="nrr-play">${esc2(A.play)}</p>
+            <div class="nrr-ctrl">${touch ? 'Телефон: касания, всё крупно' : 'Компьютер: мышь и колесо'}</div></div></div>`;
+      };
+      const el = h(`<div class="nrr">
+        <img class="nrr-bg" data-art="cover" alt=""><div class="nrr-shade"></div>
+        <div class="nrr-in">
+          <div class="nrr-head"><img class="nrr-logo" data-art="logo" alt="Неоновый дождь"><div class="nrr-case">Дело №1 · Девушка, которая забыла дождь</div></div>
+          <div class="nrr-cards">${ROLES.map(card).join('')}</div>
+          <div class="nrr-ready"><span>Ты: <b>${o.myReady ? 'готов(а)' : 'выбираешь'}</b></span><span>${esc2(o.peer.name || 'Друг')}: <b>${o.peerReady ? 'готов(а)' : 'выбирает'}</b></span></div>
+          <div class="nrr-btns"><button class="nrr-btn" id="back">Назад</button><button class="nrr-btn" id="swap">Поменяться ролями</button><button class="nrr-btn main" id="ready">${o.myReady ? 'Ждём второго' : 'Готов'}</button></div>
+          <details class="nrr-rules"><summary>Как играть</summary><ul>${GAMES.noir.rules.map((x) => `<li>${x}</li>`).join('')}</ul></details>
+        </div></div>`);
+      ART.load().then(() => el.querySelectorAll('[data-art]').forEach((im) => { const k = im.dataset.art; if (k === 'logo' && !ART.has('logo')) { im.replaceWith(h('<h1 class="nrr-title">НЕОНОВЫЙ ДОЖДЬ</h1>')); return; } im.onload = () => im.classList.add('in'); im.src = ART.url(k); }));
+      return el;
+    },
   };
 
   class Noir {
@@ -543,15 +572,15 @@
       if (this._ovKey === key) return; this._ovKey = key;
       if (S.ph === 'menu') {
         const sv = Store.get(SAVE, null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
-        box.innerHTML = `<div class="nr-cover"><img src="${ART.url(C.cover)}" alt=""><div class="nr-ttl"><small>КИБЕР-НУАР ДЛЯ ДВОИХ</small><h1>НЕОНОВЫЙ ДОЖДЬ</h1><h2>Дело №${C.num}. ${esc(C.title)}</h2>
+        box.innerHTML = `<div class="nr-cover"><img src="${ART.url(C.cover)}" alt=""><div class="nr-ttl"><small>КИБЕР-НУАР ДЛЯ ДВОИХ</small>${ART.has('logo') ? `<img class="nr-logo" src="${ART.url('logo')}" alt="Неоновый дождь">` : '<h1>НЕОНОВЫЙ ДОЖДЬ</h1>'}<h2>Дело №${C.num}. ${esc(C.title)}</h2>
           <p>Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
-          <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить ▸</button>' : ''}</div>
+          <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить</button>' : ''}</div>
           <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
         $('#nrStart', box).onclick = () => { SFX.play('thunder'); this.ask('start'); };
         if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { SFX.play('click'); this.ask('cont'); };
       } else if (S.ph === 'intro') {
         const [img, text] = C.intro[S.intro];
-        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? 'Войти в квартиру ▸' : 'Дальше ▸'}</button></div></div>`;
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? 'Войти в квартиру' : 'Дальше'}</button></div></div>`;
         const p = $('p', box), full = this.fill(text); let i = 0;
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
@@ -562,12 +591,12 @@
           ${S.F.boxOpen ? `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}${theirs === o.id ? ' theirs' : ''}" data-v="${o.id}"><b>${esc(o.t)}</b><span>${esc(o.d)}</span>
               <small>${mine === o.id ? 'твой выбор' : ''}${mine === o.id && theirs === o.id ? ' · ' : ''}${theirs === o.id ? `выбор: ${this.nm(this.other)}` : ''}</small></button>`).join('')}</div>
             <p class="dim">${mine && theirs && mine !== theirs ? 'Вы выбрали по-разному — обсудите и решите вместе.' : 'Решение примется, когда вы оба выберете одно и то же.'}</p>`
-          : `<p class="dim">${esc(E.noBox)}</p><button class="nr-btn" data-v="none">Дальше ▸</button>`}</div></div>`;
+          : `<p class="dim">${esc(E.noBox)}</p><button class="nr-btn" data-v="none">Дальше</button>`}</div></div>`;
         box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.ask('vote', { v: b.dataset.v }); }));
       } else if (S.ph === 'end') {
         const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length;
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ДЕЛО №${C.num} ЗАКРЫТО</div><p>${esc(E.text[S.end.choice] || E.text.none)}</p>
-          <div class="nr-stats"><span>🔎 Улик: <b>${nc}/${all}</b></span><span>🎲 Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>📋 Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span></div>
+          <div class="nr-stats"><span>Улик: <b>${nc}/${all}</b></span><span>Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span></div>
           <p class="dim">${esc(E.after)}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
         SFX.play('win');
         $('#nrAgain', box).onclick = () => this.ask('menu');

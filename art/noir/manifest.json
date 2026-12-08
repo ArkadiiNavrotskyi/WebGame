@@ -1,7 +1,12 @@
 {
+ "cover": "cover.jpg",
+ "intro_city": "intro_city.jpg",
+ "intro_duo": "intro_duo.jpg",
+ "intro_memory": "intro_memory.jpg",
  "loc_apt": "loc_apt.jpg",
  "loc_club": "loc_club.jpg",
  "loc_precinct": "loc_precinct.jpg",
+ "logo": "logo.png",
  "n_det": "n_det.png",
  "n_emp": "n_emp.png",
  "n_gleb": "n_gleb.png",
@@ -17,5 +22,13 @@
  "p_lina": "p_lina.jpg",
  "p_mark": "p_mark.jpg",
  "p_scholz": "p_scholz.jpg",
- "p_tulip": "p_tulip.jpg"
+ "p_tulip": "p_tulip.jpg",
+ "ui_frame_det": "ui_frame_det.png",
+ "ui_frame_emp": "ui_frame_emp.png",
+ "ui_leather": "ui_leather.png",
+ "ui_note": "ui_note.png",
+ "ui_paper": "ui_paper.png",
+ "ui_paper_dark": "ui_paper_dark.png",
+ "ui_polaroid": "ui_polaroid.png",
+ "ui_tape": "ui_tape.png"
 }
