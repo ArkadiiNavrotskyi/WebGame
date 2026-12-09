@@ -933,7 +933,7 @@
         const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.4;
         const rg = ac.createGain(); rg.gain.value = 0.05; rain.connect(bp); bp.connect(rg); rg.connect(out); rain.start();
         const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 4;
-        const dg = ac.createGain(); dg.gain.value = 0.035; lp.connect(dg); dg.connect(out);
+        const dg = ac.createGain(); dg.gain.value = 0.018; lp.connect(dg); dg.connect(out);
         const oscs = [55, 82.41, 110.3].map((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); return o; });
         const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 160; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
         this.amb = { out, nodes: [rain, lfo, ...oscs] };
@@ -941,7 +941,7 @@
         fetch(`art/noir/audio/a_rain.mp3?v=${CONFIG.version}`).then((x) => x.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((b) => {
           if (this.dead || !this.amb) return;
           const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(out); src.start();
-          g.gain.setTargetAtTime(0.42, ac.currentTime, 1.2); rg.gain.setTargetAtTime(0, ac.currentTime, 1.2); this.amb.nodes.push(src);
+          g.gain.setTargetAtTime(0.12, ac.currentTime, 1.2); rg.gain.setTargetAtTime(0, ac.currentTime, 1.2); this.amb.nodes.push(src); this.amb.rain = g;
         }).catch(() => {});
       } catch (e) { this.amb = null; }
     }
@@ -968,12 +968,27 @@
         } catch (e) { this.mus = { off: 1 }; }
       }
       const M = this.mus; if (M.off) return;
-      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : this.vo && this.vo.on && !this.vo.el.paused ? 0.22 : 0.6, ac.currentTime, 0.3);
-      if (this.amb) this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
+      const S = this.S || {}, talk = this.vo && this.vo.on && !this.vo.el.paused, scene = S.ph === 'scene';
+      let mv = { menu: 0.5, intro: 0.32, inter: 0.32, map: 0.45, scene: 0.34, ending: 0.45, end: 0.45 }[S.ph] || 0.4;
+      if (scene && S.dlg) mv *= 0.6; if (S.pz) mv *= 0.5; if (talk) mv *= 0.3;
+      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : mv, ac.currentTime, talk ? 0.15 : 0.6);
+      if (this.amb) {
+        this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
+        // дождь: на улице слышнее, в помещении еле-еле за окном
+        let rv = scene ? ({ market: 0.2, apt: 0.1, office: 0.07, club: 0.035, dress: 0.04, clinic: 0.035 }[S.loc] ?? 0.08) : S.ph === 'map' ? 0.16 : 0.08;
+        if (talk) rv *= 0.5;
+        if (this.amb.rain) this.amb.rain.gain.setTargetAtTime(rv, ac.currentTime, 0.8);
+      }
+      // в сценах трек играет один раз, потом тишина 40–90 с — только дождь и шаги
+      const cur = M.ch[M.cur];
+      cur.el.loop = !scene;
+      if (M.track && cur.el.ended && !M.gap) M.gap = performance.now() + 40000 + Math.random() * 50000;
+      if (M.gap && performance.now() > M.gap) { M.gap = 0; cur.el.currentTime = 0; cur.g.gain.setValueAtTime(0, ac.currentTime); cur.g.gain.setTargetAtTime(1, ac.currentTime, 2); const q = cur.el.play(); if (q) q.catch(() => {}); }
       if (this.vo && this.vo.on && SFX.muted) this.hush();
       if (this.vo && this.vo.on && this.S && this.S.ph === 'scene' && /^(intro|ch)/.test(this.vo.id || '')) this.hush();
       const want = this.trackFor(this.S); if (!want || want === M.track) return;
       M.track = want; const old = M.ch[M.cur]; M.cur = 1 - M.cur; const nw = M.ch[M.cur];
+      M.gap = 0; nw.el.loop = this.S.ph !== 'scene';
       nw.el.src = `art/noir/audio/${want}.mp3?v=${CONFIG.version}`; nw.el.currentTime = 0; const p = nw.el.play(); if (p) p.catch(() => {});
       nw.g.gain.cancelScheduledValues(ac.currentTime); nw.g.gain.setTargetAtTime(1, ac.currentTime, 0.9);
       old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, 0.7);
