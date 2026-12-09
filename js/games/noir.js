@@ -437,7 +437,7 @@
       const key = `${Z.id}.${Z.loc}.${Z.hot}`, D = NoirPZ[Z.id];
       if (this.pzK !== key) {
         if (this.pzM) this.pzM.stop(); this.pzK = key;
-        box.innerHTML = `<div class="pz ${this.role}" style="--c:${ROLE[this.role].c}"><div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
+        box.innerHTML = `<div class="pz ${this.role}" style="--c:${ROLE[this.role].c}">${ART.has('pzi_' + Z.id) ? `<div class="pz-art" style="background-image:url('${new URL(ART.url('pzi_' + Z.id), location.href).href}')"></div>` : ''}<div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
           <div class="pz-won">Получилось</div><div class="pz-f"><button class="nr-btn ghost" id="pzX">Отложить</button></div></div>`;
         box.classList.add('on');
         this.pzM = D.mount($('.pz-b', box), { role: this.role, other: this.other, names: { det: this.nm('det'), emp: this.nm('emp') }, art: ART, v0: Z.v, send: (op, d) => this.ask('pz', { op, ...d }), sfx: (n) => SFX.play(n) });

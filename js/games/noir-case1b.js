@@ -68,6 +68,7 @@
     { id: 'nikita', x: 18, y: 70, t: 'Никита у лестницы', r: '*', talk: 'nikita' },
   );
   hot('club', 'office').need = ['f:accuse', 'f:nikita'];
+  hot('clinic', 'vault').pz.img = 'pzi_shards';
 
   // ---------- Рынок: Ноа, Эш, терминал ----------
   const mk = C.locs.market, M = mk.art;

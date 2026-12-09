@@ -165,7 +165,7 @@ window.NoirPZ = (() => {
       const box = $('.pz-sh', el), cells = [];
       for (let i = 0; i < 9; i++) {
         const c = document.createElement(emp ? 'button' : 'div'); c.className = 'pz-shc';
-        c.innerHTML = `<i style="background-image:url('${img}');background-position:${[26.9, 50, 73.1][i % 3]}% ${Math.floor(i / 3) * 50}%"></i>`;
+        const sq = /pzi_/.test(o.v0.img || ''); c.innerHTML = `<i style="background-image:url('${img}');${sq ? 'background-size:300% 300%;' : ''}background-position:${sq ? (i % 3) * 50 : [26.9, 50, 73.1][i % 3]}% ${Math.floor(i / 3) * 50}%"></i>`;
         if (emp) c.onclick = () => { o.sfx('tick'); o.send('rot', { i }); };
         box.appendChild(c); cells.push(c);
       }
@@ -263,7 +263,7 @@ window.NoirPZ = (() => {
       el.innerHTML = `<p class="pz-tip">${emp
         ? `Ты видишь комнату такой, какой её помнит Лина — тёплой, вчерашней. Призрачные метки — то, что было <b>тогда</b>. Расскажи <b>${o.names.det}</b>, где искать: он видит комнату сейчас.`
         : `Ты видишь комнату сейчас. <b>${o.names.emp}</b> видит её в памяти Лины. Нажимай туда, где, по её словам, что-то изменилось.`}</p>
-        <div class="pz-room${emp && !real ? ' mem' : ''}" style="aspect-ratio:${V.w}/${V.h}"><img src="${src}" alt="">${V.spots.map((p, i) => `<div class="pz-spot" data-i="${i}" style="left:${((emp && real && p.px ? p.px : p.x) / V.w) * 100}%;top:${((emp && real && p.py ? p.py : p.y) / V.h) * 100}%"><i></i><span></span></div>`).join('')}<b class="pz-tapfx"></b></div>
+        <div class="pz-room${emp && !real ? ' mem' : ''}" style="aspect-ratio:${V.w}/${V.h}"><img src="${src}" alt="">${V.spots.map((p, i) => `<div class="pz-spot${((emp && real && p.px ? p.px : p.x) / V.w) < 0.16 ? ' eL' : ((emp && real && p.px ? p.px : p.x) / V.w) > 0.84 ? ' eR' : ''}" data-i="${i}" style="left:${((emp && real && p.px ? p.px : p.x) / V.w) * 100}%;top:${((emp && real && p.py ? p.py : p.y) / V.h) * 100}%"><i></i><span></span></div>`).join('')}<b class="pz-tapfx"></b></div>
         <p class="pz-sub pz-cnt"></p>`;
       const room = $('.pz-room', el), spots = [...el.querySelectorAll('.pz-spot')], fx = $('.pz-tapfx', el); let tapN = 0;
       if (!emp) room.onclick = (e) => { const R = room.getBoundingClientRect(); o.sfx('tick'); o.send('tap', { x: Math.round(((e.clientX - R.left) / R.width) * V.w), y: Math.round(((e.clientY - R.top) / R.height) * V.h) }); };
