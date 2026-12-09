@@ -39,6 +39,7 @@ for k, name in enumerate(names):
         if (n == bg).all(): break
         bg = n
     if allg: bg = key
+    else: bg = bg | (spill > 0.3)  # замкнутые «окна» фона (между рукой и телом) — тоже фон
     alpha = np.where(bg, 0.0, 1.0)
     # мягкий край: полупрозрачность по силе зелёного на границе
     edge = (~bg) & (np.roll(bg, 1, 0) | np.roll(bg, -1, 0) | np.roll(bg, 1, 1) | np.roll(bg, -1, 1))
