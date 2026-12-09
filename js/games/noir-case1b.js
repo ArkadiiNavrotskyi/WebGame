@@ -6,7 +6,7 @@
   const hot = (loc, id) => C.locs[loc].hot.find((h) => h.id === id);
   const beforeLast = (arr, ...items) => arr.splice(arr.length - 1, 0, ...items);
 
-  C.num = '2089-017';
+  C.num = '2089-017'; C.ord = 1; C.navK = 'Глава 1'; C.navT = 'Девушка, которая забыла дождь'; C.next = 'c2';
   // нарисованная карта города (art/noir/city_map.jpg): где на картине стоят места дела
   C.mapArt = { img: 'city_map', w: 1672, h: 941, pins: { apt: [640, 240], clinic: [1100, 215], club: [330, 470], market: [860, 715] } };
 

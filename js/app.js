@@ -1064,3 +1064,5 @@ const MINI = {
 
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window._installPrompt = e; });
 addEventListener('DOMContentLoaded', () => App.init());
+// iOS Safari: щипок не должен масштабировать игру (user-scalable=no он не слушает)
+['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));

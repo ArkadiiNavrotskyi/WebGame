@@ -16,7 +16,9 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); overflow: hidden; }
-body { user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+body { user-select: none; -webkit-user-select: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iOS игнорирует user-scalable=no: без этого быстрые двойные тапы зумят страницу */
+html, body, button, a, input, textarea, canvas, [data-id] { touch-action: manipulation; }
 
 canvas#bg, canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
 canvas#game { display: none; z-index: 1; }

@@ -52,7 +52,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
   const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
   // шанс 2d6 + бонус ≥ dc; 12 — всегда успех, 2 — всегда провал
   const chance = (need) => { let ok = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const s = a + b; if (s === 12 || (s !== 2 && s >= need)) ok++; } return Math.round((ok / 36) * 100); };
-  const SAVE = 'noir_c1';
+  const SAVE = 'noir_c1'; const saveKey = (cs) => (cs && cs !== 'c1' ? `noir_${cs}` : SAVE);
 
   // ================= Картинки =================
   const ART = { list: null, cache: {}, base: 'art/noir/' };
@@ -137,7 +137,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       '<b>Метка «смотри сюда»</b>: зажми палец на сцене (на ПК — правый клик), и напарник увидит, куда ты показываешь.',
       'Люди помнят, как вы с ними говорили: доверие открывает новые реплики.',
     ],
-    info() { const s = Store.get(SAVE, null); return s && s.ph && s.ph !== 'menu' ? (s.ph === 'end' ? 'дело №1 раскрыто ✓' : 'дело №1 · в процессе') : 'новое · кибер-нуар · 3D'; },
+    info() { const s2 = Store.get(saveKey('c2'), null), s = Store.get(SAVE, null); if (s2 && s2.ph && s2.ph !== 'menu') return s2.ph === 'end' ? 'глава 2 · начало пройдено' : 'глава 2 · в процессе'; return s && s.ph && s.ph !== 'menu' ? (s.ph === 'end' ? 'дело №1 раскрыто ✓ · открыта глава 2' : 'дело №1 · в процессе') : 'новое · кибер-нуар · 3D'; },
     create(ctx) { return new Noir(ctx); },
     // свой экран выбора ролей: обложка, логотип и две большие карточки героев
     rolesScreen(o) {
@@ -181,10 +181,10 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     }
     fill(s) { return String(s).replace(/\{det\}/g, this.names.det).replace(/\{emp\}/g, this.names.emp); }
     nm(r) { return esc(this.names[r]); }
-    fresh() { return { ph: 'menu', intro: 0, loc: 'apt', F: {}, C: {}, Co: [], N: { det: [], emp: [] }, U: {}, I: {}, dlg: null, chk: null, D: {}, end: null, st: { rolls: 0, ok: 0 }, n: 0 }; }
+    fresh(cs = 'c1') { return { cs, done: Store.get('nrDone', {}), ph: 'menu', intro: 0, loc: (NOIR.cases[cs] && NOIR.cases[cs].start) || 'apt', F: {}, C: {}, Co: [], N: { det: [], emp: [] }, U: {}, I: {}, dlg: null, chk: null, D: {}, end: null, st: { rolls: 0, ok: 0 }, n: 0 }; }
 
     // ================= Хост =================
-    broadcast() { const S = this.S; S.n++; this.ctx.send({ a: 'S', S }); if (S.ph !== 'menu') Store.set(SAVE, S); this.apply(S); }
+    broadcast() { const S = this.S; S.n++; if (S.ph === 'end') { const d = Store.get('nrDone', {}); if (!d[S.cs]) { d[S.cs] = 1; Store.set('nrDone', d); } S.done = d; } this.ctx.send({ a: 'S', S }); if (S.ph !== 'menu') Store.set(saveKey(S.cs), S); this.apply(S); }
     ev(e) { this.ctx.send({ a: 'ev', e }); this.onEv(e); }
     ask(k, extra = {}) { const m = { a: 'act', r: this.role, k, ...extra }; if (this.ctx.isHost) this.act(m); else this.ctx.send(m); }
     onMsg(d) {
@@ -205,7 +205,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (!d || !this.C.people[npc]) return; const S = this.S, was = this.trust(npc), now = Math.max(0, Math.min(100, was + d)); if (now === was) return;
       S.T[npc] = now; if (S.dlg) S.dlg.log.push({ s: 'tr', n: npc, d: now - was });
     }
-    trustNpc() { const Dl = this.S.dlg; return Dl ? (Dl.npc === 'final' ? 'mark' : Dl.npc) : null; }
+    trustNpc() { const Dl = this.S.dlg; return Dl ? (Dl.npc === 'final' ? this.C.finalNpc || 'mark' : Dl.npc) : null; }
     addClue(id, by) {
       const S = this.S; if (!id || S.C[id] || !this.C.clues[id]) return;
       S.C[id] = by; S.Co.unshift(id); this.ev({ k: 'clue', id, by });
@@ -213,9 +213,10 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     act(m) {
       const S = this.S, C = this.C, r = m.r; if (!S) return;
       switch (m.k) {
-        case 'start': { const keep = this.S.n; this.S = this.fresh(); this.S.n = keep; this.S.ph = 'intro'; break; }
-        case 'cont': { const s = Store.get(SAVE, null); if (s && s.ph && s.ph !== 'end') { s.n = S.n; s.chk = null; s.pz = null; this.S = s; } break; }
-        case 'intro': if (S.ph !== 'intro' || m.i !== S.intro) return; S.intro++; if (S.intro >= C.intro.length) { S.ph = 'scene'; S.loc = 'apt'; this.chapter('ch1'); } break;
+        case 'start': { const keep = this.S.n, cs = NOIR.cases[m.cs] ? m.cs : S.cs || 'c1'; this.S = this.fresh(cs); this.S.n = keep; this.S.ph = 'intro'; this.C = NOIR.cases[cs]; break; }
+        case 'case': { if (!NOIR.cases[m.cs] || (S.ph !== 'menu' && S.ph !== 'end')) return; const keep = S.n; this.S = this.fresh(m.cs); this.S.n = keep; this.C = NOIR.cases[m.cs]; break; }
+        case 'cont': { const s = Store.get(saveKey(S.cs), null); if (s && s.ph && s.ph !== 'end') { s.n = S.n; s.chk = null; s.pz = null; this.S = s; } break; }
+        case 'intro': if (S.ph !== 'intro' || m.i !== S.intro) return; S.intro++; if (S.intro >= C.intro.length) { S.ph = 'scene'; S.loc = C.start || 'apt'; this.chapter(C.firstCh || 'ch1'); } break;
         case 'map': if (S.ph !== 'scene' || S.dlg) return; S.ph = 'map'; break;
         case 'go': {
           const L = C.locs[m.loc]; if (!L || !L.open(S.F) || S.dlg || !(S.ph === 'map' || S.ph === 'scene')) return;
@@ -272,8 +273,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           if (st.det != null && st.emp != null) {
             if (st.det === st.emp && st.det === D.ok) {
               st.done = 1; this.ev({ k: 'ded', id: D.id, ok: 1 });
-              if (D.id === 'D3') this.chapter('ch2');
-              if ((C.accuseNeed || ['D3', 'D4', 'D5']).every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); this.chapter('ch3'); }
+              if (D.ch) this.chapter(D.ch);
+              if (C.accuseNeed !== false && (C.accuseNeed || ['D3', 'D4', 'D5']).every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); this.chapter('ch3'); }
             } else if (st.det === st.emp) { st.det = st.emp = null; st.msg = 'wrong'; this.ev({ k: 'ded', id: D.id, ok: 0 }); }
             else st.msg = 'diff';
           }
@@ -281,12 +282,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         }
         case 'vote': {
           if (S.ph !== 'ending') return; const E = S.end;
-          if (m.v === 'none') { if (S.F.boxOpen) return; E.choice = 'none'; S.ph = 'end'; break; }
-          if (E.v[r]) return; E.v[r] = m.v; if (E.v.det && E.v.emp) { E.split = E.v.det !== E.v.emp; E.choice = E.split ? 'lina' : E.v.det; this.ev({ k: 'reveal' }); setTimeout(() => { if (this.S.ph === 'ending') { this.S.ph = 'end'; this.broadcast(); } }, 3200); }
+          if (m.v === 'none') { if (S.F[C.ending.gate || 'boxOpen']) return; E.choice = 'none'; S.ph = 'end'; break; }
+          if (E.v[r]) return; E.v[r] = m.v; if (E.v.det && E.v.emp) { E.split = E.v.det !== E.v.emp; E.choice = E.split ? C.ending.splitChoice || 'lina' : E.v.det; this.ev({ k: 'reveal' }); setTimeout(() => { if (this.S.ph === 'ending') { this.S.ph = 'end'; this.broadcast(); } }, 3200); }
           break;
         }
         case 'note': if (S.ph !== 'end') return; S.notes = S.notes || {}; S.notes[r] = String(m.txt || '').trim().slice(0, 400); break;
-        case 'menu': if (S.ph === 'end') { this.S = this.fresh(); this.S.n = S.n; Store.set(SAVE, null); } break;
+        case 'menu': if (S.ph === 'end') { this.S = this.fresh(S.cs); this.S.n = S.n; Store.set(saveKey(S.cs), null); } break;
         default: return;
       }
       this.broadcast();
@@ -320,7 +321,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const D = this.C.dlg[Dl.npc], N = D[id]; if (!N) { S.dlg = null; return; }
       Dl.node = id;
       const em = (N.v || []).find((v) => v[0] === 'emp' && v[3]);
-      if (em) { S.EM = S.EM || { det: {}, emp: {} }; const who = Dl.npc === 'final' ? 'mark' : Dl.npc; S.EM.emp[`${who}:${em[3]}`] = 1; S.EM.det[`${who}:${em[3]}`] = 1; }
+      if (em) { S.EM = S.EM || { det: {}, emp: {} }; const who = Dl.npc === 'final' ? this.C.finalNpc || 'mark' : Dl.npc; S.EM.emp[`${who}:${em[3]}`] = 1; S.EM.det[`${who}:${em[3]}`] = 1; }
       Dl.log.push({ s: N.s, t: N.t, ...(em ? { sc: em[3] } : {}), ...(N.te ? { te: N.te } : {}) });
       if (N.tr) this.trustAdd(this.trustNpc(), N.tr);
       (N.v || []).forEach(([r, sk, t, e]) => Dl.log.push(e ? { s: 'v', r, sk, t, e } : { s: 'v', r, sk, t }));
@@ -342,7 +343,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (o.set) [].concat(o.set).forEach((f) => (S.F[f] = 1));
       if (o.ck) { S.chk = { id: Math.random(), r: o.r || r, sk: o.ck[0], dc: o.ck[1], sup: 0, ok: o.ok, no: o.no }; }
       else if (o.end) S.dlg = null;
-      else if (o.act === 'arrest') { S.dlg = null; S.ph = 'ending'; S.end = { v: {} }; this.ev({ k: 'arrest' }); this.chapter('ch4'); }
+      else if (o.act === 'arrest') { S.dlg = null; S.ph = 'ending'; S.end = { v: {} }; this.ev({ k: 'arrest' }); this.chapter(o.ch || this.C.endCh || 'ch4'); }
       else this.enter(o.go, r);
       this.broadcast();
     }
@@ -411,11 +412,11 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     fadeFlash() { const f = this.q('.nr-flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 
     apply(S) {
-      const prev = this.S; this.S = S;
+      const prev = this.S; this.S = S; const C2 = NOIR.cases[S.cs || 'c1'] || NOIR.cases.c1, caseCh = C2 !== this.C; this.C = C2; if (caseCh) { this._ovKey = null; this._hotsK = null; }
       if (prev && prev.ph !== S.ph && this.boardOpen) { this.boardOpen = false; this.renderBoard(); }
       if (S.ph !== 'scene' && this.note) { this.note = null; this.renderNote(); }
       if (prev && prev.ph !== S.ph && S.ph !== 'scene' && S.ph !== 'map') { const nb = this.q('.nr-note'); nb.classList.remove('on'); nb.innerHTML = ''; }
-      this.render(!prev || prev.ph !== S.ph || prev.loc !== S.loc);
+      this.render(caseCh || !prev || prev.ph !== S.ph || prev.loc !== S.loc);
     }
     render(big) {
       const S = this.S, C = this.C, el = this.el; if (!S) return;
@@ -424,7 +425,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       this.q('.nr-loc b').textContent = S.ph === 'map' ? 'Нижний Петроград' : L.n;
       this.q('.nr-loc span').textContent = S.ph === 'map' ? 'выберите, куда ехать' : L.sub;
       this.q('#nrMap span').textContent = S.ph === 'map' ? 'Назад' : 'Город';
-      this.q('#nrMap').style.display = (S.ph === 'scene' && !S.dlg) || S.ph === 'map' ? '' : 'none';
+      this.q('#nrMap').style.display = C.map.length > 1 && ((S.ph === 'scene' && !S.dlg) || S.ph === 'map') ? '' : 'none';
       const open = C.deductions.filter((D) => this.has(D.need) && !(S.D[D.id] && S.D[D.id].done)).length;
       const b = this.q('.nr-badge'); b.textContent = open || ''; b.style.display = open ? '' : 'none';
       if (S.ph === 'scene') this.renderScene(big);
@@ -438,14 +439,15 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     renderPz() {
       const S = this.S, Z = S && S.ph === 'scene' ? S.pz : null, box = this.q('.nr-pz');
       if (!Z || !window.NoirPZ) { if (this.pzM) this.pzM.stop(); this.pzM = null; this.pzK = null; box.classList.remove('on'); box.innerHTML = ''; return; }
-      const key = `${Z.id}.${Z.loc}.${Z.hot}`, D = NoirPZ[Z.id];
+      const key = `${Z.id}.${Z.loc}.${Z.hot}`, D = NoirPZ[Z.id], HZ = ((this.C.locs[Z.loc] && this.C.locs[Z.loc].hot.find((x) => x.id === Z.hot)) || {}).pz || {};
       if (this.pzK !== key) {
         if (this.pzM) this.pzM.stop(); this.pzK = key;
-        box.innerHTML = `<div class="pz ${this.role}${ART.has('pzf_' + this.role) ? ' framed' : ''}" style="--c:${ROLE[this.role].c};${PZ_SKIN.filter((k) => ART.has(k)).map((k) => `--i-${k}:url('${new URL(ART.url(k), location.href).href}')`).join(';')}${ART.has('pzf_' + this.role) ? `;--i-frame:url('${new URL(ART.url('pzf_' + this.role), location.href).href}')` : ''}">${ART.has('pzi_' + Z.id) ? `<div class="pz-art" style="background-image:url('${new URL(ART.url('pzi_' + Z.id), location.href).href}')"></div>` : ''}<div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
+        box.innerHTML = `<div class="pz ${this.role}${ART.has('pzf_' + this.role) ? ' framed' : ''}" style="--c:${ROLE[this.role].c};${PZ_SKIN.filter((k) => ART.has(k)).map((k) => `--i-${k}:url('${new URL(ART.url(k), location.href).href}')`).join(';')}${ART.has('pzf_' + this.role) ? `;--i-frame:url('${new URL(ART.url('pzf_' + this.role), location.href).href}')` : ''}">${ART.has('pzi_' + Z.id) ? `<div class="pz-art" style="background-image:url('${new URL(ART.url('pzi_' + Z.id), location.href).href}')"></div>` : ''}<div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(HZ.t || D.t)}</b></div><div class="pz-b"></div>
           <div class="pz-won">Получилось</div><div class="pz-f"><button class="nr-btn ghost" id="pzX">Отложить</button></div></div>`;
         box.classList.add('on');
         this.pzM = D.mount($('.pz-b', box), { role: this.role, other: this.other, names: { det: this.nm('det'), emp: this.nm('emp') }, art: ART, v0: Z.v, send: (op, d) => this.ask('pz', { op, ...d }), sfx: (n) => NSFX.play(n) });
         $('#pzX', box).onclick = () => { NSFX.play('click'); this.ask('pzx'); };
+        const tip = HZ.tip && HZ.tip[this.role], tp = $('.pz-tip', box); if (tip && tp) tp.innerHTML = esc(this.fill(tip)).replace(/\*([^*]+)\*/g, '<b>$1</b>');
       }
       this.pzM.update(Z.v, Z.done); $('.pz', box).classList.toggle('won', !!Z.done);
     }
@@ -455,12 +457,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     // 3D-комната: метки над предметами, ходьба к точке, затем действие
     renderIso(L) {
       const S = this.S, R = this.room; this.el.classList.add('iso');
-      const key = `${S.loc}|${this.artReady ? 1 : 0}`;
+      const key = `${S.cs}:${S.loc}|${this.artReady ? 1 : 0}`;
       if (this._isoKey !== key) {
-        const newLoc = !this._isoKey || this._isoKey.split('|')[0] !== S.loc; this._isoKey = key;
+        const newLoc = !this._isoKey || this._isoKey.split('|')[0] !== `${S.cs}:${S.loc}`; this._isoKey = key;
         const A = L.art, paint = A && ART.list && ART.list[A.img] ? { ...A, url: ART.url(A.img) } : null;
         R.setLoc(S.loc, L, L.hot.map((H) => {
-          const npc = H.talk === 'final' ? 'mark' : H.talk, p = npc ? this.C.people[npc] : null;
+          const npc = H.talk === 'final' ? this.C.finalNpc || 'mark' : H.talk, p = npc ? this.C.people[npc] : null;
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
         }), paint);
         if (newLoc || paint) R.spawn();
@@ -556,7 +558,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const cls = H.go ? 'go' : H.talk ? 'talk' : H.r;
         const done = !H.go && !H.talk && (H.r === '*' ? S.I[`${S.loc}.${H.id}.${this.role}`] : S.I[`${S.loc}.${H.id}.${H.r}`]);
         const mine = H.r === '*' || H.r === this.role;
-        const p = H.talk ? this.C.people[H.talk === 'final' ? 'mark' : H.talk] : null;
+        const p = H.talk ? this.C.people[H.talk === 'final' ? this.C.finalNpc || 'mark' : H.talk] : null;
         return `<button class="nr-hot ${cls}${done ? ' done' : ''}${mine ? '' : ' theirs'}" data-id="${H.id}" style="left:${H.x}%;top:${H.y}%">
           ${p ? `<img src="${ART.url(p.p)}" alt="">` : '<i></i>'}<span>${esc(H.t)}</span></button>`;
       }).join('');
@@ -610,7 +612,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     renderDlg() {
       const S = this.S, Dl = S.dlg, box = this.q('.nr-dlg');
       if (!Dl || S.ph !== 'scene') { this._dlgKey = null; return; }
-      const P = this.C.people[Dl.npc === 'final' ? 'mark' : Dl.npc], log = this.q('.nr-log');
+      const P = this.C.people[Dl.npc === 'final' ? this.C.finalNpc || 'mark' : Dl.npc], log = this.q('.nr-log');
       if (this._dlgKey !== Dl.k) {
         this._dlgKey = Dl.k; this.logN = 0; log.innerHTML = ''; this.skipType(); box.classList.remove('min');
         const gb = $('.nr-grab', box); if (!gb.onclick) gb.onclick = () => { NSFX.play('click'); box.classList.toggle('min'); };
@@ -735,19 +737,21 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     // ---------- Оверлеи: меню, вступление, финал ----------
     renderOv() {
       const S = this.S, C = this.C, box = this.q('.nr-ov');
-      const key = `${S.ph}:${S.intro}:${S.it ? S.it.id + S.it.i : ''}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
+      const key = `${S.cs}:${S.ph}:${S.intro}:${S.it ? S.it.id + S.it.i : ''}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
       if (this._ovKey === key) return; this._ovKey = key;
       if (S.ph === 'menu') {
-        const sv = Store.get(SAVE, null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
+        const sv = Store.get(saveKey(S.cs), null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
         box.innerHTML = `<div class="nr-cover"><img src="${ART.url(C.cover)}" alt=""><div class="nr-ttl"><small>КИБЕР-НУАР ДЛЯ ДВОИХ</small>${ART.has('logo') ? `<img class="nr-logo" src="${ART.url('logo')}" alt="Неоновый дождь">` : '<h1>НЕОНОВЫЙ ДОЖДЬ</h1>'}<h2>Дело №${C.num}. ${esc(C.title)}</h2>
           <p>Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
           <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить</button>' : ''}</div>
+          ${this.caseNav()}
           <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
         $('#nrStart', box).onclick = () => { NSFX.play('thunder'); this.ask('start'); };
         if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { NSFX.play('click'); this.ask('cont'); };
+        box.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { NSFX.play('click'); this.ask('case', { cs: b.dataset.cs }); }));
       } else if (S.ph === 'intro') {
         const [img, text] = C.intro[S.intro];
-        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? 'Войти в квартиру' : 'Дальше'}</button></div></div>`;
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? esc(C.introGo || 'Войти в квартиру') : 'Дальше'}</button></div></div>`;
         const p = $('p', box), full = this.fill(text); let i = 0;
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
@@ -766,7 +770,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const E = C.ending, mine = S.end.v[this.role], theirs = S.end.v[this.other], both = mine && theirs;
         const pick = (id) => E.opts.find((o) => o.id === id) || {};
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ТАЙНЫЙ ВЫБОР</div><p>${esc(E.q)}</p>
-          ${S.F.boxOpen ? (both
+          ${S.F[E.gate || 'boxOpen'] ? (both
             ? `<div class="nr-reveal"><div><small>${this.nm('det')}</small><b>${esc(pick(S.end.v.det).t)}</b></div><div><small>${this.nm('emp')}</small><b>${esc(pick(S.end.v.emp).t)}</b></div></div><p class="dim">${S.end.split ? esc(E.split || '') : 'Вы выбрали одно и то же.'}</p>`
             : `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}" data-v="${o.id}"${mine ? ' disabled' : ''}><b>${esc(o.t)}</b><span>${esc(o.d)}</span><small>${mine === o.id ? 'твой выбор' : ''}</small></button>`).join('')}</div>
               <p class="dim">${mine ? `Ждём: ${this.nm(this.other)} ещё решает…` : theirs ? `${this.nm(this.other)} уже выбрал(а). Что — узнаешь, когда решишь сам(а).` : 'Не показывайте друг другу экран. Выбор откроется, когда решите оба.'}</p>`)
@@ -775,20 +779,28 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       } else if (S.ph === 'end') {
         const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length, ch = E.text[S.end.choice] ? S.end.choice : 'none';
         const dn = C.deductions.filter((D) => S.D[D.id] && S.D[D.id].done).length, pg = [1, 2, 3, 4, 5, 6].filter((i) => S.F[`pg${i}`]).length;
-        const fr = ['lina', 'kai', 'tulip', 'scholz', 'gleb', 'vera', 'nikita', 'noa', 'ash'].filter((n) => this.trust(n) > 64).map((n) => C.people[n].n.split(' ')[0]);
-        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide nr-final"><div class="nr-k">ДЕЛО №${esc(C.num)} ЗАКРЫТО</div>
+        const fr = Object.keys(C.people).filter((n) => C.people[n].tr0 != null && n !== (C.finalNpc || 'mark')).filter((n) => this.trust(n) > 64).map((n) => C.people[n].n.split(' ')[0]);
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide nr-final"><div class="nr-k">${esc(C.endK || `ДЕЛО №${C.num} ЗАКРЫТО`)}</div>
           <div class="nr-duo">${this.nm('det')} <i>&amp;</i> ${this.nm('emp')}</div>
           ${S.end.split ? `<p class="dim">${esc(E.split)}</p>` : ''}<p>${esc(E.text[ch])}</p>${S.F.gaveDream && E.gift ? `<p class="nr-gift">${esc(E.gift)}</p>` : ''}
-          <div class="nr-stats"><span>Улик<b>${nc}/${all}</b></span><span>Выводов<b>${dn}/${C.deductions.length}</b></span><span>Проверок<b>${S.st.ok}/${S.st.rolls}</b></span><span>Дневник Лины<b>${pg}/6</b></span></div>
+          <div class="nr-stats"><span>Улик<b>${nc}/${all}</b></span><span>Выводов<b>${dn}/${C.deductions.length}</b></span><span>Проверок<b>${S.st.ok}/${S.st.rolls}</b></span>${C.diary !== false ? `<span>Дневник Лины<b>${pg}/6</b></span>` : ''}</div>
           ${fr.length ? `<p class="dim">Вам доверились: ${esc(fr.join(', '))}</p>` : ''}
           <div class="nr-notes"></div>
-          <p class="dim">${esc(this.fill(E.after))}</p><div class="nr-row"><button class="nr-btn alt" id="nrCard">Открытка на память</button><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
+          <p class="dim">${esc(this.fill(E.after))}</p><div class="nr-row"><button class="nr-btn alt" id="nrCard">Открытка на память</button>${C.next && NOIR.cases[C.next] ? `<button class="nr-btn" data-cs="${C.next}">${esc(NOIR.cases[C.next].navK)}: ${esc(NOIR.cases[C.next].navT)} →</button>` : ''}<button class="nr-btn${C.next ? ' ghost' : ''}" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
         NSFX.play('win'); this.voice(`end_${ch}`);
         $('#nrAgain', box).onclick = () => this.ask('menu');
+        box.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { NSFX.play('thunder'); this.ask('case', { cs: b.dataset.cs }); }));
         $('#nrCard', box).onclick = () => { NSFX.play('card'); this.postcard(); };
         this._notesK = null;
         $('#nrHub', box).onclick = () => this.ctx.exit();
       } else box.innerHTML = '';
+    }
+
+    // выбор главы в меню: следующая открыта после финала предыдущей (но играть можно и раньше)
+    caseNav() {
+      const S = this.S, C = this.C, done = S.done || {}, list = Object.values(NOIR.cases).filter((c) => c.navT).sort((a, b) => a.ord - b.ord);
+      if (list.length < 2) return '';
+      return `<div class="nr-chaps">${list.map((c) => `<button class="nr-chap-b${c === C ? ' on' : ''}" data-cs="${c.id}"${c === C ? ' disabled' : ''}><small>${esc(c.navK)}</small><b>${esc(c.navT)}</b><span>${done[c.id] ? 'пройдено' : c.prev && !done[c.prev] ? 'лучше после предыдущей' : c === C ? 'выбрано' : 'открыто'}</span></button>`).join('')}</div>`;
     }
 
     // ---------- Финал: записки друг другу ----------
@@ -1120,6 +1132,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (!S) return null;
       if (S.ph === 'menu' || S.ph === 'ending' || S.ph === 'end') return 'm_sax';
       if (S.ph === 'map') return 'm_city';
+      if (S.ph === 'scene' && this.C.locs[S.loc] && this.C.locs[S.loc].music) return this.C.locs[S.loc].music;
       if (S.ph === 'scene') return S.loc === 'club' ? 'm_saloon' : S.loc === 'market' || S.loc === 'clinic' ? 'm_city' : 'm_moil';
       return 'm_moil';
     }
@@ -1143,7 +1156,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this.amb) {
         this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
         // дождь: на улице слышнее, в помещении еле-еле за окном
-        let rv = scene ? ({ market: 0.2, apt: 0.1, office: 0.07, club: 0.035, dress: 0.04, clinic: 0.035 }[S.loc] ?? 0.08) : S.ph === 'map' ? 0.16 : 0.08;
+        let rv = scene ? ({ market: 0.2, apt: 0.1, office: 0.07, club: 0.035, dress: 0.04, clinic: 0.035, studio: 0.05 }[S.loc] ?? 0.08) : S.ph === 'map' ? 0.16 : 0.08;
         if (talk) rv *= 0.5;
         if (this.amb.rain) this.amb.rain.gain.setTargetAtTime(rv, ac.currentTime, 0.8);
       }
@@ -1165,7 +1178,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     // ================= Озвучка (Microsoft Edge TTS: Дмитрий — рассказчик, Светлана — Лина) =================
     // музыка приглушается, пока звучит голос; новая реплика обрывает старую
     voice(id) {
-      const ac = SFX.ac; if (!ac || !id) return;
+      const ac = SFX.ac; if (!ac || !id) return; if (this.C && this.C.id !== 'c1') { if (!(this.C.voices || []).includes(id)) return; id = `${this.C.id}_${id}`; }
       try {
         if (!this.vo) { const el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', ''); const g = ac.createGain(); g.gain.value = 1.4; ac.createMediaElementSource(el).connect(g); g.connect(SFX.master || ac.destination); this.vo = { el, g }; el.onended = () => (this.vo.on = 0); }
         const V = this.vo; if (V.id === id && V.on) return;

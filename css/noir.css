@@ -772,7 +772,19 @@
 .nr-write .nr-btn { align-self: flex-start; }
 .nr-sent { margin: 0; font-size: 14px; color: #9dffea; }
 .nr-post { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
-.nr-post img { max-width: min(92vw, 480px); max-height: calc(100vh - 150px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 63, 168, 0.25); -webkit-touch-callout: default; user-select: auto; }
+.nr-post img { max-width: min(92vw, 480px); max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 63, 168, 0.25); -webkit-touch-callout: default; user-select: auto; }
 canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .nr-pcard:has(.nr-post) { background: rgba(3, 3, 10, 0.94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .nr-cap.nr-final { overflow-x: hidden; } .nr-letter { margin: 4px 6px; }
+
+/* ---------- Выбор главы в меню ---------- */
+.nr-chaps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px auto 4px; max-width: 560px; }
+.nr-chap-b { flex: 1 1 200px; max-width: 270px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; border-radius: 12px; cursor: pointer; text-align: left;
+  background: rgba(10, 12, 24, .62); border: 1px solid rgba(127, 232, 255, .28); color: #e8ecff; font: inherit; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: border-color .2s, transform .2s; }
+.nr-chap-b small { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #7fe8ff; }
+.nr-chap-b b { font-size: 15px; line-height: 1.2; }
+.nr-chap-b span { font-size: 11px; opacity: .6; }
+.nr-chap-b:hover:not([disabled]) { border-color: #7fe8ff; transform: translateY(-1px); }
+.nr-chap-b.on { border-color: #ff5ec8; cursor: default; box-shadow: 0 0 0 1px rgba(255, 94, 200, .25) inset; }
+.nr-chap-b.on small { color: #ff5ec8; }
+@media (max-width: 560px) { .nr-chaps { gap: 8px; margin-top: 10px; } .nr-chap-b { flex-basis: 140px; padding: 8px 10px; } .nr-chap-b b { font-size: 13px; } }
