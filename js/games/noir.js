@@ -1182,7 +1182,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     }
     // Тихий мягкий фон под голосом (синтез, без файлов): тёплый аккорд Am9 ↔ Fmaj7 на синусах
     padTick(on) {
-      const ac = SFX.ac, kind = 1; if (!ac) return;
+      const ac = SFX.ac, kind = 0; if (!ac) return; // фон отключён: пользователю режет слух — под голосом только дождь
       if (!this.pad && on && kind) {
         try {
           const out = ac.createGain(); out.gain.value = 0; out.connect(SFX.master || ac.destination);
@@ -1217,7 +1217,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const S = this.S || {}, talk = this.vo && this.vo.on && !this.vo.el.paused, scene = S.ph === 'scene';
       let mv = { menu: 0.25, lore: 0.25, intro: 0.32, inter: 0.32, map: 0.45, scene: 0.34, ending: 0.45, end: 0.45 }[S.ph] || 0.4;
       if (scene && S.dlg) mv *= 0.6; if (S.pz) mv *= 0.5;
-      // пока звучит голос — музыка уходит совсем, остаётся дождь и (по выбору) тихий тёплый фон
+      // пока звучит голос — музыка уходит совсем, остаётся только дождь
       if (talk) mv = 0;
       M.bus.gain.setTargetAtTime(SFX.muted ? 0 : mv, ac.currentTime, talk ? 0.35 : 0.9);
       this.padTick(talk && !SFX.muted);
