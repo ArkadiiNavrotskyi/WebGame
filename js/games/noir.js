@@ -485,6 +485,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const H = L.hot.find((x) => x.id === bt.dataset.id);
         if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { NSFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
         NSFX.play('click'); const RH = R.hots[H.id], loc = S.loc;
+        // телефон: подпись видна только у нажатой метки
+        box.querySelectorAll('.nr-hot.tap').forEach((x) => x.classList.remove('tap')); bt.classList.add('tap'); clearTimeout(this._tapT); this._tapT = setTimeout(() => bt.classList.remove('tap'), 2600);
         this.myWalk(RH.stand[0], RH.stand[1], () => {
           R.faceTo(this.role, RH.look[0], RH.look[1]);
           if (this.S.ph === 'scene' && this.S.loc === loc && !this.S.dlg) this.ask('hot', { id: H.id });

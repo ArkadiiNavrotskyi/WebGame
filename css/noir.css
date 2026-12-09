@@ -808,3 +808,13 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
 }
 /* пролог на узком экране: картинка 3:2 обрезается — держим в кадре главное (pos у слайда) */
 @media (max-aspect-ratio: 1/1) { .nr-lore img { object-position: var(--p, 50%) 50%; } }
+
+/* ---------- Телефон: метки без подписей (меньше нагрузки и шума), подпись — только у нажатой ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .nr.iso .nr-hot span, .nr.iso .nr-hots.peek .nr-hot span, .nr.iso .nr-hot.near span, .nr.iso .nr-hot.talk span { opacity: 0; animation: none; text-shadow: none; box-shadow: none; }
+  .nr.iso .nr-hot.tap span { opacity: 1; transform: none; background-color: rgba(6, 7, 14, 0.85); }
+  .nr.iso .nr-hot { padding: 10px; }
+  .nr.iso .nr-hot i { width: 17px; height: 17px; border-width: 2.5px; background: color-mix(in srgb, var(--c) 35%, rgba(0, 0, 0, 0.55));
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 10px var(--c); }
+  .nr.iso .nr-hot.done i { opacity: 0.55; }
+}
