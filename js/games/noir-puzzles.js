@@ -73,7 +73,7 @@ window.NoirPZ = (() => {
         <canvas class="pz-wave"></canvas><div class="pz-meter"><b></b><span></span></div>
         ${emp ? `<label class="pz-sl"><span>Частота</span><input type="range" min="0.8" max="5" step="0.01" class="f"></label>
         <label class="pz-sl"><span>Сила</span><input type="range" min="0.1" max="1" step="0.01" class="a"></label>` : ''}`;
-      const cv = $('canvas', el), g = cv.getContext('2d'); let v = o.v0, raf = 0, t0 = performance.now(), mine = null, lastSend = 0, pend = null;
+      const cv = $('canvas', el), g = cv.getContext('2d'); const skin = !!getComputedStyle(el).getPropertyValue('--i-pzscope').trim(); let v = o.v0, raf = 0, t0 = performance.now(), mine = null, lastSend = 0, pend = null;
       if (emp) {
         const f = $('.f', el), a = $('.a', el); f.value = v.f; a.value = v.a;
         const push = () => { mine = { f: +f.value, a: +a.value }; const out = () => ({ f: mine.f, am: mine.a }); const now = performance.now(); if (now - lastSend > 120) { lastSend = now; o.send('set', out()); } else { clearTimeout(pend); pend = setTimeout(() => { lastSend = performance.now(); o.send('set', out()); }, 130); } };
@@ -81,7 +81,7 @@ window.NoirPZ = (() => {
       }
       const draw = () => {
         const W = (cv.width = cv.clientWidth * 2), H = (cv.height = cv.clientHeight * 2), t = (performance.now() - t0) / 1000;
-        g.clearRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 2; for (let x = 0; x < W; x += W / 12) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+        g.clearRect(0, 0, W, H); g.save(); if (skin) { g.beginPath(); g.rect(W * 0.08, H * 0.09, W * 0.84, H * 0.63); g.clip(); g.translate(W * 0.08, H * 0.09); g.scale(0.84, 0.63); } g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 2; for (let x = 0; x < W; x += W / 12) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
         const wave = (fq, am, col, noise, w) => {
           g.beginPath(); g.lineWidth = w; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 14;
           for (let x = 0; x <= W; x += 4) { const u = x / W, y = H / 2 + Math.sin(u * Math.PI * 2 * fq + t * 2) * am * H * 0.42 + (noise ? (Math.sin(u * 91 + t * 13) + Math.sin(u * 37 - t * 7)) * noise * H * 0.05 : 0); x ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -90,7 +90,7 @@ window.NoirPZ = (() => {
         const cur = mine || v;
         if (!emp) wave(v.tf, v.ta, '#5ee7ff', 0, 5);
         wave(cur.f, cur.a, '#ff5ec8', emp ? Math.max(0, 1 - v.m) * 1.2 : 0.2, 4);
-        raf = requestAnimationFrame(draw);
+        g.restore(); raf = requestAnimationFrame(draw);
       };
       raf = requestAnimationFrame(draw);
       const met = $('.pz-meter b', el), mt = $('.pz-meter span', el);
@@ -142,7 +142,7 @@ window.NoirPZ = (() => {
       return {
         update(v, done) {
           if (emp) {
-            $('.pz-ab.top', el).textContent = AB; $('.pz-ab.bot', el).textContent = shift(AB, v.s); $('.pz-k', el).textContent = `ключ ${v.s}`;
+            $('.pz-ab.top', el).textContent = AB; $('.pz-ab.bot', el).textContent = shift(AB, v.s); $('.pz-k', el).innerHTML = `<i style="--ks:${v.s}"></i><span>ключ ${v.s}</span>`;
             if (done) $('.pz-wheel', el).classList.add('ok');
           } else { $('.c', el).textContent = v.c; $('.p', el).textContent = shift(v.c, -v.s); if (done) $('.p', el).classList.add('ok'); }
         },
@@ -195,7 +195,7 @@ window.NoirPZ = (() => {
            <div class="pz-slots">${seq.map(() => '<i></i>').join('')}</div><div class="pz-keys">${NOTE.map((_, i) => `<button class="pz-key" data-i="${i}"></button>`).join('')}</div>`
         : `<p class="pz-tip">Ты слышишь, как Лина играла это сотни раз. Включи мелодию и веди <b>${o.names.det}</b>: он видит клавиши, но не знает нот. Линия — как звучит мелодия.</p>
            <div class="pz-slots">${seq.map(() => '<i></i>').join('')}</div><svg class="pz-contour" viewBox="0 0 120 64" preserveAspectRatio="none">${NOTE.map((_, n) => `<line x1="0" x2="120" y1="${58 - n * 7}" y2="${58 - n * 7}"/>`).join("")}<polyline points="${seq.map((n, i) => `${10 + i * 20},${58 - n * 7}`).join(' ')}"/>${seq.map((n, i) => `<circle cx="${10 + i * 20}" cy="${58 - n * 7}" r="3.4"/>`).join('')}</svg>
-           <div class="pz-turn"><button class="nr-btn alt" id="pzPlay">Слушать мелодию</button></div><p class="pz-sub">Слева направо: первая клавиша — самая левая, восьмая — самая правая.</p>`;
+           <div class="pz-turn"><button class="nr-btn alt" id="pzPlay"><i class="pz-spk"></i>Слушать мелодию</button></div><p class="pz-sub">Слева направо: первая клавиша — самая левая, восьмая — самая правая.</p>`;
       const slots = [...el.querySelectorAll('.pz-slots i')]; let lastK = 0;
       if (det) el.querySelectorAll('.pz-key').forEach((b) => (b.onclick = () => { ping(+b.dataset.i); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); o.send('key', { i: +b.dataset.i }); }));
       else $('#pzPlay', el).onclick = () => seq.forEach((n, i) => { ping(n, i * 0.42); const c = el.querySelectorAll('.pz-contour circle')[i]; setTimeout(() => { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 380); }, i * 420); });

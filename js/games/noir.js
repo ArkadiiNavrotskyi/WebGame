@@ -45,7 +45,8 @@
     leash: [74, 18, 'голос ровный', 'уверен в своей власти'], horror: [138, 88, 'кровь отлила от лица', 'зрачки расширены'], doubt: [90, 45, 'взгляд в сторону', 'пауза перед ответом'],
     relief: [82, 30, 'пульс падает', 'плечи расслабились'], crack: [118, 70, 'пульс растёт', 'левая рука дрожит'], delusion: [71, 15, 'признаков лжи нет', 'он верит в то, что говорит'], love: [84, 20, 'зрачки расширены', 'улыбка настоящая'] };
   const SCAN_BOT = { sadness: [0, 30, 'кулеры замедлены', 'оптика гаснет на 0,4 с'] };
-  const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj', missing: 'obj', time: 'obj', mark_left: 'obj',
+  const PZ_SKIN = ['pzk', 'pzk_on', 'pzd', 'pzd_up', 'pzpk', 'pzn', 'pzn_trap', 'pzn_core', 'pzghost', 'pzring', 'pzwheel', 'pzshard', 'pzscope', 'pzspk', 'pzpad', 'pzaim'];
+const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj', missing: 'obj', time: 'obj', mark_left: 'obj',
     echo: 'voice', stage: 'voice', kai_mark: 'voice', gleb_says: 'voice', mark_lie: 'voice', fight: 'voice', tape: 'voice',
     lina_echo: 'mem', snow: 'mem', ad: 'doc', poster: 'doc', taxi: 'doc', card: 'doc', contract: 'doc', cam: 'doc', kai_debt: 'doc' };
   const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
@@ -437,7 +438,7 @@
       const key = `${Z.id}.${Z.loc}.${Z.hot}`, D = NoirPZ[Z.id];
       if (this.pzK !== key) {
         if (this.pzM) this.pzM.stop(); this.pzK = key;
-        box.innerHTML = `<div class="pz ${this.role}" style="--c:${ROLE[this.role].c}">${ART.has('pzi_' + Z.id) ? `<div class="pz-art" style="background-image:url('${new URL(ART.url('pzi_' + Z.id), location.href).href}')"></div>` : ''}<div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
+        box.innerHTML = `<div class="pz ${this.role}${ART.has('pzf_' + this.role) ? ' framed' : ''}" style="--c:${ROLE[this.role].c};${PZ_SKIN.filter((k) => ART.has(k)).map((k) => `--i-${k}:url('${new URL(ART.url(k), location.href).href}')`).join(';')}${ART.has('pzf_' + this.role) ? `;--i-frame:url('${new URL(ART.url('pzf_' + this.role), location.href).href}')` : ''}">${ART.has('pzi_' + Z.id) ? `<div class="pz-art" style="background-image:url('${new URL(ART.url('pzi_' + Z.id), location.href).href}')"></div>` : ''}<div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
           <div class="pz-won">Получилось</div><div class="pz-f"><button class="nr-btn ghost" id="pzX">Отложить</button></div></div>`;
         box.classList.add('on');
         this.pzM = D.mount($('.pz-b', box), { role: this.role, other: this.other, names: { det: this.nm('det'), emp: this.nm('emp') }, art: ART, v0: Z.v, send: (op, d) => this.ask('pz', { op, ...d }), sfx: (n) => SFX.play(n) });

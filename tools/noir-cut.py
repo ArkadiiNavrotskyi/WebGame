@@ -5,6 +5,7 @@
 # Запуск (через Blender, у него есть numpy и чтение webp):
 #   blender -b --python tools/noir-cut.py -- лист.webp art/noir 4 2 det,emp,lina,kai,mark,tulip,scholz,gleb
 import bpy, sys, numpy as np
+bpy.context.scene.view_settings.view_transform = 'Standard'  # иначе AgX выбеливает цвета при сохранении
 a = sys.argv[sys.argv.index('--') + 1:]
 src, out, cols, rows, names = a[0], a[1], int(a[2]), int(a[3]), a[4].split(',')
 im = bpy.data.images.load(src); W, H = im.size
