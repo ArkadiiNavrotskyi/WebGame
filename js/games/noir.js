@@ -1180,23 +1180,23 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (S.ph === 'scene') return S.loc === 'club' ? 'm_saloon' : S.loc === 'market' || S.loc === 'clinic' ? 'm_city' : 'm_moil';
       return 'm_moil';
     }
-    // Тихий тёплый фон под голосом (синтез, без файлов). Вариант: Store nrPad — 0 нет, 1 тёплый аккорд, 2 низкий гул
+    // Тихий мягкий фон под голосом (синтез, без файлов): тёплый аккорд Am9 ↔ Fmaj7 на синусах
     padTick(on) {
-      const ac = SFX.ac, kind = Store.get('nrPad', 1); if (!ac) return;
+      const ac = SFX.ac, kind = 1; if (!ac) return;
       if (!this.pad && on && kind) {
         try {
           const out = ac.createGain(); out.gain.value = 0; out.connect(SFX.master || ac.destination);
-          const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 1 ? 900 : 420; lp.Q.value = 0.4; lp.connect(out);
-          const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = kind === 1 ? 260 : 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+          const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 1 ? 650 : 420; lp.Q.value = 0.4; lp.connect(out);
+          const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = kind === 1 ? 150 : 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
           // 1: Am9 ↔ Fmaj7, тёплые треугольники с лёгкой расстройкой; 2: ре-гул (D2 + A2 + D3), синусы с медленной «волной»
           const CH = kind === 1 ? [[110, 164.8, 196, 246.9, 261.6], [87.3, 130.8, 164.8, 220, 261.6]] : [[73.4, 110, 146.8], [73.4, 110, 146.8]];
           const oscs = [];
-          CH[0].forEach((fq, i) => [-5, 5].forEach((dt) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = kind === 1 ? 'triangle' : 'sine'; o.frequency.value = fq; o.detune.value = dt; g.gain.value = (kind === 1 ? 0.16 : 0.3) / (1 + i * 0.35); o.connect(g); g.connect(lp); o.start(); oscs.push({ o, i }); }));
+          CH[0].forEach((fq, i) => [-5, 5].forEach((dt) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = fq; o.detune.value = dt; g.gain.value = (kind === 1 ? 0.16 : 0.3) / (1 + i * 0.35); o.connect(g); g.connect(lp); o.start(); oscs.push({ o, i }); }));
           this.pad = { out, oscs, nodes: [lfo, ...oscs.map((x) => x.o)], CH, k: 0, t: 0, kind };
         } catch (e) { this.pad = null; }
       }
       const P = this.pad; if (!P) return;
-      const vol = on ? (P.kind === 1 ? 0.05 : 0.07) : 0;
+      const vol = on ? 0.045 : 0;
       P.out.gain.setTargetAtTime(vol, ac.currentTime, on ? 1.4 : 0.9);
       // аккорд меняется раз в ~12 с, мягко
       if (on && (P.t += 1) % 48 === 0) { P.k = 1 - P.k; P.oscs.forEach(({ o, i }) => o.frequency.setTargetAtTime(P.CH[P.k][i], ac.currentTime, 2.5)); }
