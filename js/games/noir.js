@@ -758,7 +758,7 @@
           ${S.end.split ? `<p class="dim">${esc(E.split)}</p>` : ''}<p>${esc(E.text[ch])}</p>${S.F.gaveDream && E.gift ? `<p class="nr-gift">${esc(E.gift)}</p>` : ''}
           <div class="nr-stats"><span>Улик<b>${nc}/${all}</b></span><span>Выводов<b>${dn}/${C.deductions.length}</b></span><span>Проверок<b>${S.st.ok}/${S.st.rolls}</b></span><span>Дневник Лины<b>${pg}/6</b></span></div>
           ${fr.length ? `<p class="dim">Вам доверились: ${esc(fr.join(', '))}</p>` : ''}
-          <p class="dim">${esc(E.after)}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
+          <p class="dim">${esc(this.fill(E.after))}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
         SFX.play('win'); this.voice(`end_${ch}`);
         $('#nrAgain', box).onclick = () => this.ask('menu');
         $('#nrHub', box).onclick = () => this.ctx.exit();
