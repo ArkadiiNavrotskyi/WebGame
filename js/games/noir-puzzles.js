@@ -176,5 +176,108 @@ window.NoirPZ = (() => {
     },
   };
 
+  // ---------- 6. Рояль Лины: эмпат слышит мелодию и видит её контур, детектив играет на клавишах без подписей ----------
+  const NOTE = [262, 294, 330, 349, 392, 440, 494, 523];
+  const ping = (i, when = 0) => { if (typeof SFX === 'undefined' || !SFX.ac) return; SFX.tone(NOTE[i], 0.9, { type: 'triangle', vol: 0.22, when, attack: 0.005 }); SFX.tone(NOTE[i] * 2, 0.5, { type: 'sine', vol: 0.05, when }); };
+  P.piano = {
+    t: 'Рояль Лины', who: { det: 'Играешь', emp: 'Слышишь мелодию' },
+    init: () => { const seq = [rnd(3) + 2]; while (seq.length < 6) { let n; do { n = Math.max(0, Math.min(7, seq[seq.length - 1] + rnd(5) - 2)); } while (n === seq[seq.length - 1]); seq.push(n); } return { seq, in: 0, bad: 0, last: null, k: 0 }; },
+    act(v, r, m) {
+      if (m.op !== 'key' || r !== 'det') return false; const k = m.i | 0; if (k < 0 || k > 7) return false;
+      v.k++; v.last = k;
+      if (k === v.seq[v.in]) { v.in++; return v.in >= v.seq.length; }
+      v.in = k === v.seq[0] ? 1 : 0; v.bad++; return false;
+    },
+    mount(el, o) {
+      const det = o.role === 'det', seq = o.v0.seq;
+      el.innerHTML = det
+        ? `<p class="pz-tip">Клавиши без подписей, ноты стёрты. Мелодию слышит только <b>${o.names.emp}</b> — она подскажет: выше, ниже, на сколько. Сыграй 6 нот подряд.</p>
+           <div class="pz-slots">${seq.map(() => '<i></i>').join('')}</div><div class="pz-keys">${NOTE.map((_, i) => `<button class="pz-key" data-i="${i}"></button>`).join('')}</div>`
+        : `<p class="pz-tip">Ты слышишь, как Лина играла это сотни раз. Включи мелодию и веди <b>${o.names.det}</b>: он видит клавиши, но не знает нот. Линия — как звучит мелодия.</p>
+           <div class="pz-slots">${seq.map(() => '<i></i>').join('')}</div><svg class="pz-contour" viewBox="0 0 120 64" preserveAspectRatio="none">${NOTE.map((_, n) => `<line x1="0" x2="120" y1="${58 - n * 7}" y2="${58 - n * 7}"/>`).join("")}<polyline points="${seq.map((n, i) => `${10 + i * 20},${58 - n * 7}`).join(' ')}"/>${seq.map((n, i) => `<circle cx="${10 + i * 20}" cy="${58 - n * 7}" r="3.4"/>`).join('')}</svg>
+           <div class="pz-turn"><button class="nr-btn alt" id="pzPlay">Слушать мелодию</button></div><p class="pz-sub">Слева направо: первая клавиша — самая левая, восьмая — самая правая.</p>`;
+      const slots = [...el.querySelectorAll('.pz-slots i')]; let lastK = 0;
+      if (det) el.querySelectorAll('.pz-key').forEach((b) => (b.onclick = () => { ping(+b.dataset.i); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); o.send('key', { i: +b.dataset.i }); }));
+      else $('#pzPlay', el).onclick = () => seq.forEach((n, i) => { ping(n, i * 0.42); const c = el.querySelectorAll('.pz-contour circle')[i]; setTimeout(() => { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 380); }, i * 420); });
+      return {
+        update(v) {
+          slots.forEach((x, i) => x.classList.toggle('on', i < v.in));
+          if (v.k !== lastK) { if (!det && lastK && v.last != null) ping(v.last); lastK = v.k; }
+        },
+        stop() {},
+      };
+    },
+  };
+
+  // ---------- 7. Взлом облака: детектив видит лёд, эмпат ведёт «призрак» Лины по сетке, не видя ловушек ----------
+  P.hack = {
+    t: 'Чёрный лёд', who: { det: 'Видишь ловушки', emp: 'Ведёшь призрак' },
+    init: () => {
+      const n = 6, start = n * (n - 1), goal = n - 1;
+      const ok = (tr) => { const seen = new Set([start]), q = [start]; while (q.length) { const c = q.shift(); if (c === goal) return true; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const x = (c % n) + dx, y = Math.floor(c / n) + dy, j = y * n + x; if (x < 0 || y < 0 || x >= n || y >= n || tr.includes(j) || seen.has(j)) return; seen.add(j); q.push(j); }); } return false; };
+      let traps; do { traps = shuffle([...Array(n * n).keys()].filter((i) => i !== start && i !== goal && i !== start + 1 && i !== start - n)).slice(0, 13); } while (!ok(traps));
+      return { n, traps, pos: start, start, goal, hits: 0, hit: -1, path: [start] };
+    },
+    act(v, r, m) {
+      if (m.op !== 'mv' || r !== 'emp') return false;
+      const d = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[m.d]; if (!d) return false;
+      const x = (v.pos % v.n) + d[0], y = Math.floor(v.pos / v.n) + d[1]; if (x < 0 || y < 0 || x >= v.n || y >= v.n) return false;
+      const j = y * v.n + x;
+      if (v.traps.includes(j)) { v.hits++; v.hit = j; v.pos = v.start; v.path = [v.start]; return false; }
+      v.pos = j; v.path.push(j); return j === v.goal;
+    },
+    mount(el, o) {
+      const emp = o.role === 'emp', n = o.v0.n;
+      el.innerHTML = `<p class="pz-tip">${emp
+        ? `Ты ведёшь призрак Лины к ядру облака. Лёд невидим — ловушки видит только <b>${o.names.det}</b>. Шаг в ловушку — и всё сначала.`
+        : `Ты видишь чёрный лёд — <b style="color:#ff5e7a">красные узлы</b>. Призрак ведёт <b>${o.names.emp}</b>, но она их не видит. Командуй: «вверх, вправо…»`}</p>
+        <div class="pz-net" style="--n:${n}">${[...Array(n * n)].map((_, i) => `<i data-i="${i}"></i>`).join('')}</div>
+        ${emp ? '<div class="pz-pad"><button data-d="u">↑</button><button data-d="l">←</button><button data-d="r">→</button><button data-d="d">↓</button></div>' : ''}<p class="pz-sub pz-hits"></p>`;
+      const cells = [...el.querySelectorAll('.pz-net i')]; let hits = 0;
+      if (emp) el.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { o.sfx('tick'); o.send('mv', { d: b.dataset.d }); }));
+      return {
+        update(v, done) {
+          cells.forEach((c, i) => { c.className = ''; if (!emp && v.traps.includes(i)) c.classList.add('trap'); if (v.path.includes(i)) c.classList.add('path'); if (i === v.goal) c.classList.add('goal'); if (i === v.pos) c.classList.add('me'); });
+          if (v.hits !== hits) { hits = v.hits; o.sfx('fail'); const c = cells[v.hit]; if (c) { c.classList.add('boom'); } el.querySelector('.pz-net').classList.remove('shake'); void el.offsetWidth; el.querySelector('.pz-net').classList.add('shake'); }
+          el.querySelector('.pz-hits').textContent = v.hits ? `Срабатываний льда: ${v.hits}` : '';
+          if (done) el.querySelector('.pz-net').classList.add('done');
+        },
+        stop() {},
+      };
+    },
+  };
+
+  // ---------- 8. Прошлое и настоящее: эмпат видит комнату в памяти Лины, детектив ищет отличия в настоящей ----------
+  P.diff = {
+    t: 'Тогда и сейчас', who: { det: 'Видишь настоящее', emp: 'Видишь её память' },
+    init: (H) => ({ img: H.pz.img, past: H.pz.past, w: H.pz.w, h: H.pz.h, spots: H.pz.spots, found: [], miss: 0, tap: null }),
+    act(v, r, m) {
+      if (m.op !== 'tap' || r !== 'det') return false;
+      const x = +m.x, y = +m.y; v.tap = [x, y, (v.tap ? v.tap[2] : 0) + 1];
+      const i = v.spots.findIndex((p, j) => !v.found.includes(j) && Math.hypot(p.x - x, p.y - y) < 110);
+      if (i < 0) { v.miss++; return false; }
+      v.found.push(i); return v.found.length >= v.spots.length;
+    },
+    mount(el, o) {
+      const emp = o.role === 'emp', V = o.v0, src = o.art.url(emp && V.past && o.art.has(V.past) ? V.past : V.img), real = !emp || (V.past && o.art.has(V.past));
+      el.innerHTML = `<p class="pz-tip">${emp
+        ? `Ты видишь комнату такой, какой её помнит Лина — тёплой, вчерашней. Призрачные метки — то, что было <b>тогда</b>. Расскажи <b>${o.names.det}</b>, где искать: он видит комнату сейчас.`
+        : `Ты видишь комнату сейчас. <b>${o.names.emp}</b> видит её в памяти Лины. Нажимай туда, где, по её словам, что-то изменилось.`}</p>
+        <div class="pz-room${emp && !real ? ' mem' : ''}" style="aspect-ratio:${V.w}/${V.h}"><img src="${src}" alt="">${V.spots.map((p, i) => `<div class="pz-spot" data-i="${i}" style="left:${(p.x / V.w) * 100}%;top:${(p.y / V.h) * 100}%"><i></i><span></span></div>`).join('')}<b class="pz-tapfx"></b></div>
+        <p class="pz-sub pz-cnt"></p>`;
+      const room = $('.pz-room', el), spots = [...el.querySelectorAll('.pz-spot')], fx = $('.pz-tapfx', el); let tapN = 0;
+      if (!emp) room.onclick = (e) => { const R = room.getBoundingClientRect(); o.sfx('tick'); o.send('tap', { x: Math.round(((e.clientX - R.left) / R.width) * V.w), y: Math.round(((e.clientY - R.top) / R.height) * V.h) }); };
+      return {
+        update(v, done) {
+          spots.forEach((d, i) => { const f = v.found.includes(i); d.classList.toggle('ghost', emp && !f); d.classList.toggle('on', f); $('span', d).textContent = f ? v.spots[i].now : emp ? v.spots[i].then : ''; });
+          $('.pz-cnt', el).textContent = `Найдено отличий: ${v.found.length} из ${v.spots.length}${v.miss ? ` · мимо: ${v.miss}` : ''}`;
+          if (v.tap && v.tap[2] !== tapN) { tapN = v.tap[2]; fx.style.left = `${(v.tap[0] / V.w) * 100}%`; fx.style.top = `${(v.tap[1] / V.h) * 100}%`; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); }
+          room.classList.toggle('done', !!done);
+        },
+        stop() {},
+      };
+    },
+  };
+
   return P;
 })();

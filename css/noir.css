@@ -604,3 +604,62 @@
   .bd-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .bd-tabs button { font-size: 12.5px; letter-spacing: 0.03em; }
 }
+
+/* ---------- Рояль и чёрный лёд ---------- */
+.pz-keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; height: 170px; }
+.pz-key { border: 0; border-radius: 0 0 10px 10px; background: linear-gradient(180deg, #e9e4f4, #fff 70%, #d9d2ea); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.4); cursor: pointer; }
+.pz-key.hit { animation: pzKey 0.35s; }
+@keyframes pzKey { 30% { background: #5ee7ff; box-shadow: 0 0 24px #5ee7ff; transform: translateY(3px); } }
+.pz-contour { width: 100%; height: 130px; border-radius: 14px; background: rgba(255, 94, 200, 0.06); border: 1px solid rgba(255, 94, 200, 0.3); }
+.pz-contour polyline { fill: none; stroke: #ff5ec8; stroke-width: 1.2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #ff5ec8); }
+.pz-contour circle { fill: #ffd2f0; transition: r 0.1s; }
+.pz-contour circle.on { fill: #fff; r: 5.5; }
+.pz-net { --n: 6; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5px; width: min(340px, 100%); margin: 0 auto; padding: 8px; border-radius: 14px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(94, 231, 255, 0.25); }
+.pz-net i { aspect-ratio: 1; border-radius: 8px; background: rgba(94, 231, 255, 0.07); border: 1px solid rgba(94, 231, 255, 0.15); transition: background 0.2s; }
+.pz-net i.trap { background: rgba(255, 94, 122, 0.35); border-color: #ff5e7a; box-shadow: inset 0 0 10px rgba(255, 94, 122, 0.5); }
+.pz-net i.path { background: rgba(255, 94, 200, 0.18); }
+.pz-net i.goal { background: radial-gradient(circle, #ffd36b 0 30%, transparent 70%); border-color: #ffd36b; }
+.pz-net i.me { background: radial-gradient(circle, #fff 0 22%, #ff5ec8 40%, transparent 72%); border-color: #ff5ec8; box-shadow: 0 0 14px #ff5ec8; }
+.pz-net i.boom { animation: pzBoom 0.6s; }
+@keyframes pzBoom { 30% { background: #ff5e7a; box-shadow: 0 0 24px #ff5e7a; } }
+.pz-net.shake { animation: pzShake 0.35s; }
+@keyframes pzShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.pz-net.done { border-color: #7dffb5; box-shadow: 0 0 24px rgba(125, 255, 181, 0.4); }
+.pz-pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 56px); gap: 8px; justify-content: center; }
+.pz-pad button { border-radius: 14px; border: 1px solid rgba(255, 94, 200, 0.5); background: rgba(255, 94, 200, 0.14); color: #fff; font: 700 26px var(--nr-ui); cursor: pointer; }
+.pz-pad [data-d="u"] { grid-column: 2; } .pz-pad [data-d="l"] { grid-column: 1; grid-row: 2; } .pz-pad [data-d="d"] { grid-column: 2; grid-row: 2; } .pz-pad [data-d="r"] { grid-column: 3; grid-row: 2; }
+/* что Марк чувствует на самом деле — видит только эмпат */
+.nr-true { margin-top: 8px; padding: 8px 12px; border-left: 3px solid #ff5ec8; border-radius: 0 10px 10px 0; background: linear-gradient(90deg, rgba(255, 94, 200, 0.16), transparent); }
+.nr-true small { display: block; font: 700 10px var(--nr-ui); letter-spacing: 0.18em; color: #ff8ad8; }
+.nr-true span { font: italic 16px/1.45 'PT Serif', serif; color: #ffd2f0; }
+/* тайный выбор и личная карточка */
+.nr-reveal { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.nr-reveal div { padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); animation: bdIn 0.6s both; }
+.nr-reveal div + div { animation-delay: 0.6s; }
+.nr-reveal small { display: block; font: 700 11px var(--nr-ui); letter-spacing: 0.15em; text-transform: uppercase; color: #a9a3c0; }
+.nr-reveal b { font: 700 16px var(--nr-ui); color: #fff; }
+.nr-vote[disabled] { opacity: 0.55; }
+.nr-vote.mine[disabled] { opacity: 1; }
+.nr-duo { font: 400 clamp(24px, 6vw, 34px) var(--nr-title); color: #fff; text-shadow: 0 0 18px rgba(255, 94, 200, 0.6); margin: 4px 0 10px; }
+.nr-duo i { font-style: normal; color: #5ee7ff; }
+.nr-gift { font-style: italic; color: #bfe9ff; }
+.nr-final .nr-stats span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.nr-cic { width: 26px; height: 26px; border-radius: 50%; vertical-align: middle; margin-right: 8px; filter: drop-shadow(0 0 6px rgba(94, 231, 255, 0.5)); }
+.pz-contour line { stroke: rgba(255, 210, 240, 0.14); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* тогда и сейчас */
+.pz-room { position: relative; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); cursor: crosshair; }
+.pz-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pz-room.mem img { filter: sepia(0.55) saturate(1.3) hue-rotate(-12deg) brightness(1.18) blur(0.4px); }
+.pz-room.mem::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(255, 180, 230, 0.35)); pointer-events: none; animation: pzMem 4s ease-in-out infinite; }
+@keyframes pzMem { 50% { opacity: 0.6; } }
+.pz-room.done { border-color: #7dffb5; box-shadow: 0 0 20px rgba(125, 255, 181, 0.35); }
+.pz-spot { position: absolute; transform: translate(-50%, -50%); display: none; flex-direction: column; align-items: center; pointer-events: none; z-index: 2; }
+.pz-spot.ghost, .pz-spot.on { display: flex; }
+.pz-spot i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ff8ad8; box-shadow: 0 0 14px #ff5ec8, inset 0 0 10px #ff5ec8; animation: nrPing 1.8s infinite; }
+.pz-spot.on i { border-color: #7dffb5; box-shadow: 0 0 14px #7dffb5; animation: none; }
+.pz-spot span { margin-top: 4px; max-width: 150px; padding: 3px 7px; border-radius: 8px; background: rgba(10, 6, 18, 0.82); font: 600 11px/1.25 var(--nr-ui); color: #ffd2f0; text-align: center; }
+.pz-spot.on span { color: #c9ffe0; }
+.pz-tapfx { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid #5ee7ff; opacity: 0; pointer-events: none; }
+.pz-tapfx.go { animation: pzTap 0.6s ease-out; }
+@keyframes pzTap { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(1.6); } }
+@media (max-width: 500px) { .pz-spot span { max-width: 104px; font-size: 9.5px; padding: 2px 5px; } .pz-spot i { width: 24px; height: 24px; } }

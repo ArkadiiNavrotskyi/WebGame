@@ -57,7 +57,7 @@
   const ART = { list: null, cache: {}, base: 'art/noir/' };
   ART.load = () => (ART.list ? Promise.resolve() : fetch(`${ART.base}manifest.json?v=${CONFIG.version}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { ART.list = j || {}; }));
   // пока нет своей картинки — берём близкую по смыслу
-  const ALIAS = { cover: 'loc_club', intro_call: 'loc_precinct', bg_apt: 'loc_apt', bg_club: 'loc_club', bg_ending: 'loc_apt' };
+  const ALIAS = { taxi: 'intro_duo', roof: 'loc_club', cover: 'loc_club', intro_call: 'loc_precinct', bg_apt: 'loc_apt', bg_club: 'loc_club', bg_ending: 'loc_apt' };
   ART.has = (k) => !!(ART.list && ART.list[k]);
   ART.url = (k0) => { const key = !ART.has(k0) && ALIAS[k0] && ART.has(ALIAS[k0]) ? ALIAS[k0] : k0; return ART.url0(key); };
   ART.url0 = (key) => (ART.list && ART.list[key] ? `${ART.base}${ART.list[key]}?v=${CONFIG.version}` : ART.cache[key] || (ART.cache[key] = key.startsWith('p_') ? paintPortrait(key) : paintBg(key)));
@@ -237,7 +237,7 @@
         case 'pzx': if (!S.pz || S.pz.done) return; S.pz = null; break;
         case 'inter': {
           if (S.ph !== 'inter' || !S.it || m.i !== S.it.i) return; S.it.i++;
-          if (S.it.i >= C.inter[S.it.id].slides.length) { S.ph = 'scene'; S.it = null; }
+          if (S.it.i >= C.inter[S.it.id].slides.length) { S.ph = C.inter[S.it.id].after || 'scene'; S.it = null; }
           break;
         }
         case 'code': {
@@ -268,7 +268,7 @@
             if (st.det === st.emp && st.det === D.ok) {
               st.done = 1; this.ev({ k: 'ded', id: D.id, ok: 1 });
               if (D.id === 'D3') this.chapter('ch2');
-              if (['D3', 'D4', 'D5'].every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); this.chapter('ch3'); }
+              if ((C.accuseNeed || ['D3', 'D4', 'D5']).every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); this.chapter('ch3'); }
             } else if (st.det === st.emp) { st.det = st.emp = null; st.msg = 'wrong'; this.ev({ k: 'ded', id: D.id, ok: 0 }); }
             else st.msg = 'diff';
           }
@@ -277,7 +277,7 @@
         case 'vote': {
           if (S.ph !== 'ending') return; const E = S.end;
           if (m.v === 'none') { if (S.F.boxOpen) return; E.choice = 'none'; S.ph = 'end'; break; }
-          E.v[r] = m.v; if (E.v.det && E.v.det === E.v.emp) { E.choice = E.v.det; S.ph = 'end'; }
+          if (E.v[r]) return; E.v[r] = m.v; if (E.v.det && E.v.emp) { E.split = E.v.det !== E.v.emp; E.choice = E.split ? 'lina' : E.v.det; this.ev({ k: 'reveal' }); setTimeout(() => { if (this.S.ph === 'ending') { this.S.ph = 'end'; this.broadcast(); } }, 3200); }
           break;
         }
         case 'menu': if (S.ph === 'end') { this.S = this.fresh(); this.S.n = S.n; Store.set(SAVE, null); } break;
@@ -315,7 +315,7 @@
       Dl.node = id;
       const em = (N.v || []).find((v) => v[0] === 'emp' && v[3]);
       if (em) { S.EM = S.EM || { det: {}, emp: {} }; const who = Dl.npc === 'final' ? 'mark' : Dl.npc; S.EM.emp[`${who}:${em[3]}`] = 1; S.EM.det[`${who}:${em[3]}`] = 1; }
-      Dl.log.push(em ? { s: N.s, t: N.t, sc: em[3] } : { s: N.s, t: N.t });
+      Dl.log.push({ s: N.s, t: N.t, ...(em ? { sc: em[3] } : {}), ...(N.te ? { te: N.te } : {}) });
       if (N.tr) this.trustAdd(this.trustNpc(), N.tr);
       (N.v || []).forEach(([r, sk, t, e]) => Dl.log.push(e ? { s: 'v', r, sk, t, e } : { s: 'v', r, sk, t }));
       if (N.clue) this.addClue(N.clue, by || (N.v && N.v[0] ? N.v[0][0] : this.role));
@@ -336,7 +336,7 @@
       if (o.set) [].concat(o.set).forEach((f) => (S.F[f] = 1));
       if (o.ck) { S.chk = { id: Math.random(), r: o.r || r, sk: o.ck[0], dc: o.ck[1], sup: 0, ok: o.ok, no: o.no }; }
       else if (o.end) S.dlg = null;
-      else if (o.act === 'arrest') { S.dlg = null; S.ph = 'ending'; S.end = { v: {} }; this.ev({ k: 'arrest' }); }
+      else if (o.act === 'arrest') { S.dlg = null; S.ph = 'ending'; S.end = { v: {} }; this.ev({ k: 'arrest' }); this.chapter('ch4'); }
       else this.enter(o.go, r);
       this.broadcast();
     }
@@ -347,14 +347,14 @@
       switch (e.k) {
         case 'clue': {
           const c = this.C.clues[e.id];
-          if (e.by === this.role) { this.toast(`${c.ic} Улика: <b>${esc(c.t)}</b>`); SFX.play('chime'); }
-          else this.toast(`${c.ic} ${this.nm(e.by)} нашёл(ла): <b>${esc(c.t)}</b>`);
+          if (e.by === this.role) { this.toast(`${this.clueIc(e.id)}Улика: <b>${esc(c.t)}</b>`); SFX.play('chime'); }
+          else this.toast(`${this.clueIc(e.id)}${this.nm(e.by)} нашёл(ла): <b>${esc(c.t)}</b>`);
           this.pulse('#nrBoard'); break;
         }
         case 'insp': {
           const H = this.C.locs[e.loc].hot.find((x) => x.id === e.id);
-          if (me) { SFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); if (H.id === 'diary') this.voice(`diary_${H.set}`); }
-          else this.toast(`${ROLE[e.r].ic} ${this.nm(e.r)} осматривает: «${esc(H.t)}»`);
+          if (me) { SFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); if (H.id === 'diary') this.voice(`diary_${H.set}`); else if (H.vo) this.voice(H.vo); }
+          else this.toast(`${this.nm(e.r)} осматривает: «${esc(H.t)}»`);
           break;
         }
         case 'code': if (e.ok) { SFX.play('win'); this.note = null; this.renderNote(); this.showText('Шкатулка открыта', e.txt); } else if (me) { SFX.play('fail'); this.toast('Шкатулка не открылась. Код другой.'); } break;
@@ -364,6 +364,7 @@
         case 'ded': SFX.play(e.ok ? 'magic' : 'fail'); if (!e.ok) this.toast('Вы сошлись, но вывод неверный. Перечитайте улики.'); break;
         case 'accuse': setTimeout(() => { if (this.dead || this.S.ph !== 'scene' || this.C.inter.ch3) return; SFX.play('bellLow'); this.showText('Пазл сложился', 'Марк Сорель. Он был у Лины, у него был экстрактор, и у него была причина. Кабинет Марка — над залом «Синего кита». Пора поговорить начистоту.'); }, 900); break;
         case 'arrest': SFX.play('thunder'); break;
+        case 'reveal': SFX.play('bellLow'); break;
       }
     }
 
@@ -565,7 +566,7 @@
       box.innerHTML = `<div class="nr-card ${this.role}"><div class="nr-k">${ROLE[this.role].verb} · ${esc(H.t)}</div>
         <p>${esc(this.fill(txt || ''))}</p>
         ${S.F[H.code && H.code.set] ? `<p class="nr-ok">${esc(H.code.ok)}</p>` : ''}
-        ${c ? `<div class="nr-got">${c.ic} В доску улик: <b>${esc(c.t)}</b></div>` : ''}
+        ${c ? `<div class="nr-got">${this.clueIc(H.clue)}В доску улик: <b>${esc(c.t)}</b></div>` : ''}
         ${codeUI ? `<div class="nr-code"><button class="nr-btn" id="nrCode">Крутить барабаны замка</button></div>` : ''}
         <button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
       box.classList.add('on');
@@ -619,6 +620,7 @@
       const p = P[e.s] || P.n;
       const d = h(`<div class="nr-l"><b style="color:${p.c}">${esc(p.n).toUpperCase()}</b>${p.n ? ' — ' : ''}<span></span></div>`);
       this.type($('span', d), this.fill(e.t), anim);
+      if (e.te && this.role === 'emp') { const q = h(`<div class="nr-true"><small>ЧТО ОН ЧУВСТВУЕТ НА САМОМ ДЕЛЕ</small><span></span></div>`); this.type($('span', q), `«${this.fill(e.te)}»`, anim); d.appendChild(q); }
       if (e.sc && SCAN[e.sc]) d.appendChild(this.scanBox(e.s, e.sc, anim));
       return d;
     }
@@ -717,19 +719,27 @@
         $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('inter', { i: S.it.i }); };
         this.voice(`${S.it.id}_${S.it.i}`);
       } else if (S.ph === 'ending') {
-        const E = C.ending, mine = S.end.v[this.role], theirs = S.end.v[this.other];
-        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><p>${esc(E.q)}</p>
-          ${S.F.boxOpen ? `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}${theirs === o.id ? ' theirs' : ''}" data-v="${o.id}"><b>${esc(o.t)}</b><span>${esc(o.d)}</span>
-              <small>${mine === o.id ? 'твой выбор' : ''}${mine === o.id && theirs === o.id ? ' · ' : ''}${theirs === o.id ? `выбор: ${this.nm(this.other)}` : ''}</small></button>`).join('')}</div>
-            <p class="dim">${mine && theirs && mine !== theirs ? 'Вы выбрали по-разному — обсудите и решите вместе.' : 'Решение примется, когда вы оба выберете одно и то же.'}</p>`
+        // тайный выбор: свой вариант видно, чужой — только факт, что выбор сделан
+        const E = C.ending, mine = S.end.v[this.role], theirs = S.end.v[this.other], both = mine && theirs;
+        const pick = (id) => E.opts.find((o) => o.id === id) || {};
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ТАЙНЫЙ ВЫБОР</div><p>${esc(E.q)}</p>
+          ${S.F.boxOpen ? (both
+            ? `<div class="nr-reveal"><div><small>${this.nm('det')}</small><b>${esc(pick(S.end.v.det).t)}</b></div><div><small>${this.nm('emp')}</small><b>${esc(pick(S.end.v.emp).t)}</b></div></div><p class="dim">${S.end.split ? esc(E.split || '') : 'Вы выбрали одно и то же.'}</p>`
+            : `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}" data-v="${o.id}"${mine ? ' disabled' : ''}><b>${esc(o.t)}</b><span>${esc(o.d)}</span><small>${mine === o.id ? 'твой выбор' : ''}</small></button>`).join('')}</div>
+              <p class="dim">${mine ? `Ждём: ${this.nm(this.other)} ещё решает…` : theirs ? `${this.nm(this.other)} уже выбрал(а). Что — узнаешь, когда решишь сам(а).` : 'Не показывайте друг другу экран. Выбор откроется, когда решите оба.'}</p>`)
           : `<p class="dim">${esc(E.noBox)}</p><button class="nr-btn" data-v="none">Дальше</button>`}</div></div>`;
         box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.ask('vote', { v: b.dataset.v }); }));
       } else if (S.ph === 'end') {
-        const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length;
-        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ДЕЛО №${C.num} ЗАКРЫТО</div><p>${esc(E.text[S.end.choice] || E.text.none)}</p>
-          <div class="nr-stats"><span>Улик: <b>${nc}/${all}</b></span><span>Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span><span>Дневник Лины: <b>${[1, 2, 3, 4, 5, 6].filter((i) => S.F[`pg${i}`]).length}/6</b></span></div>
+        const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length, ch = E.text[S.end.choice] ? S.end.choice : 'none';
+        const dn = C.deductions.filter((D) => S.D[D.id] && S.D[D.id].done).length, pg = [1, 2, 3, 4, 5, 6].filter((i) => S.F[`pg${i}`]).length;
+        const fr = ['lina', 'kai', 'tulip', 'scholz', 'gleb', 'vera', 'nikita', 'noa', 'ash'].filter((n) => this.trust(n) > 64).map((n) => C.people[n].n.split(' ')[0]);
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide nr-final"><div class="nr-k">ДЕЛО №${esc(C.num)} ЗАКРЫТО</div>
+          <div class="nr-duo">${this.nm('det')} <i>&amp;</i> ${this.nm('emp')}</div>
+          ${S.end.split ? `<p class="dim">${esc(E.split)}</p>` : ''}<p>${esc(E.text[ch])}</p>${S.F.gaveDream && E.gift ? `<p class="nr-gift">${esc(E.gift)}</p>` : ''}
+          <div class="nr-stats"><span>Улик<b>${nc}/${all}</b></span><span>Выводов<b>${dn}/${C.deductions.length}</b></span><span>Проверок<b>${S.st.ok}/${S.st.rolls}</b></span><span>Дневник Лины<b>${pg}/6</b></span></div>
+          ${fr.length ? `<p class="dim">Вам доверились: ${esc(fr.join(', '))}</p>` : ''}
           <p class="dim">${esc(E.after)}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
-        SFX.play('win'); this.voice(`end_${E.text[S.end.choice] ? S.end.choice : 'none'}`);
+        SFX.play('win'); this.voice(`end_${ch}`);
         $('#nrAgain', box).onclick = () => this.ask('menu');
         $('#nrHub', box).onclick = () => this.ctx.exit();
       } else box.innerHTML = '';
@@ -737,6 +747,7 @@
 
     // ---------- Доска улик ----------
     // ================= Доска: нейроинтерфейс (улики, выводы, заметки) =================
+    clueIc(id) { const k = { obj: 'uk_iobj', voice: 'uk_ivoice', mem: 'uk_imem', doc: 'uk_idoc' }[this.clueKind(id)]; return ART.has(k) ? `<img class="nr-cic" src="${ART.url(k)}" alt="">` : ''; }
     clueKind(id) { const c = this.C.clues[id]; return (c && c.k) || CLUE_KIND[id] || 'obj'; }
     renderBoard() {
       const box = this.q('.nr-board'), S = this.S, C = this.C;
