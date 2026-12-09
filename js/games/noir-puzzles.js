@@ -263,7 +263,7 @@ window.NoirPZ = (() => {
       el.innerHTML = `<p class="pz-tip">${emp
         ? `Ты видишь комнату такой, какой её помнит Лина — тёплой, вчерашней. Призрачные метки — то, что было <b>тогда</b>. Расскажи <b>${o.names.det}</b>, где искать: он видит комнату сейчас.`
         : `Ты видишь комнату сейчас. <b>${o.names.emp}</b> видит её в памяти Лины. Нажимай туда, где, по её словам, что-то изменилось.`}</p>
-        <div class="pz-room${emp && !real ? ' mem' : ''}" style="aspect-ratio:${V.w}/${V.h}"><img src="${src}" alt="">${V.spots.map((p, i) => `<div class="pz-spot" data-i="${i}" style="left:${(p.x / V.w) * 100}%;top:${(p.y / V.h) * 100}%"><i></i><span></span></div>`).join('')}<b class="pz-tapfx"></b></div>
+        <div class="pz-room${emp && !real ? ' mem' : ''}" style="aspect-ratio:${V.w}/${V.h}"><img src="${src}" alt="">${V.spots.map((p, i) => `<div class="pz-spot" data-i="${i}" style="left:${((emp && real && p.px ? p.px : p.x) / V.w) * 100}%;top:${((emp && real && p.py ? p.py : p.y) / V.h) * 100}%"><i></i><span></span></div>`).join('')}<b class="pz-tapfx"></b></div>
         <p class="pz-sub pz-cnt"></p>`;
       const room = $('.pz-room', el), spots = [...el.querySelectorAll('.pz-spot')], fx = $('.pz-tapfx', el); let tapN = 0;
       if (!emp) room.onclick = (e) => { const R = room.getBoundingClientRect(); o.sfx('tick'); o.send('tap', { x: Math.round(((e.clientX - R.left) / R.width) * V.w), y: Math.round(((e.clientY - R.top) / R.height) * V.h) }); };
