@@ -10,6 +10,17 @@ window.NoirRoom = (() => {
   const SPAWN = { det: [0.7, 3.3], emp: [-0.6, 3.7] };
   function rng(seed) { let s = 0; for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // крайние точки нарисованного модуля (по прозрачности или по яркости — для jpg на чёрном)
+  function kEdges(im) {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const a = g.getImageData(0, 0, c.width, c.height).data, W = im.width, H = im.height, op = (x, y) => { const i = (y * W + x) * 4; return a[i + 3] > 128 && a[i] + a[i + 1] + a[i + 2] > 40; };
+    const colTop = (x) => { for (let y = 0; y < H; y++) if (op(x, y)) return y; return -1; };
+    const colBot = (x) => { for (let y = H - 1; y >= 0; y--) if (op(x, y)) return y; return -1; };
+    let x0 = 0; while (x0 < W - 1 && colTop(x0) < 0) x0++; let x1 = W - 1; while (x1 > 0 && colTop(x1) < 0) x1--;
+    let yT = H, xT = 0; for (let x = x0; x <= x1; x++) { const t = colTop(x); if (t >= 0 && t < yT) { yT = t; xT = x; } }
+    let yB = -1, xB = 0; for (let x = x0; x <= x1; x++) { const b = colBot(x); if (b > yB) { yB = b; xB = x; } }
+    return { W, H, x0, x1, colTop: (x) => colTop(clamp(Math.round(x), x0, x1)), colBot: (x) => colBot(clamp(Math.round(x), x0, x1)), top: [xT, yT], bot: [xB, yB] };
+  }
 
   class Room {
     constructor(o) {
@@ -55,6 +66,7 @@ window.NoirRoom = (() => {
     }
     spawn() {
       const pt = this.pt;
+      if (this.kit) { for (const r in this.P) { const q = this.kit.spawn[r]; this.place(r, q[0], q[1], Math.PI); } this.camC.set(0, 1.1, 0); return; }
       for (const r in this.P) { const q = pt && (pt.spawn && pt.spawn[r] ? pt.spawn[r] : [pt.IW / 2, pt.IH * 0.8]), sp = pt ? this.img2w(q[0], q[1]) || this.img2w(q[0], q[1], true) : SPAWN[r]; this.place(r, sp[0], sp[1], Math.PI); }
       this.camC.set(0, 0.9, 2.5); if (pt) pt.pan = null;
     }
@@ -62,7 +74,7 @@ window.NoirRoom = (() => {
     walkTo(role, x, z, cb) {
       if (this.P[role]) this.P[role].ringT = 1.2;
       const p = this.P[role];
-      if (this.pt) { const c = this.clampPaint(x, z); if (!c) return null; [x, z] = c; } else { x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ); }
+      if (this.kit) [x, z] = this.kitFree(x, z); else if (this.pt) { const c = this.clampPaint(x, z); if (!c) return null; [x, z] = c; } else { x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ); }
       p.tgt = new THREE.Vector2(x, z); p.cb = cb || null;
       if (p.pos.distanceTo(p.tgt) < 0.08) this.arrive(p);
       return [x, z];
@@ -81,10 +93,11 @@ window.NoirRoom = (() => {
       return { x, z, y, wall };
     }
     setLoc(id, L, hots, paint) {
-      this.pt = null; this.scene.background = paint ? null : new THREE.Color('#05050b'); // поверх картинки фон сцены не рисуем
-      if (paint) return this.setPaint(id, L, hots, paint);
+      this.pt = null; this.kit = null; this.scene.background = paint ? null : new THREE.Color('#05050b'); // поверх картинки фон сцены не рисуем
+      Object.values(this.P).forEach((p) => { if (p.bill) { p.bill.material.depthTest = true; p.bill.material.depthWrite = true; p.bill.renderOrder = 0; } });
+      if (paint && !paint.kit) return this.setPaint(id, L, hots, paint);
       if (this.fx) { this.fx.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.fx = null; }
-      const T = THREE; this.dispWorld(); const w = (this.world = new T.Group()); this.scene.add(w); this.hots = {}; this.locId = id;
+      const T = THREE; this.dispWorld(); if (paint) { this.resize(this.W, this.H); return this.setKit(id, L, hots, paint); } const w = (this.world = new T.Group()); this.scene.add(w); this.hots = {}; this.locId = id;
       const R = rng(id), neon = new T.Color(L.c), neonS = L.c;
       this.fill.color.set(neonS); this.glow.color.set(['#5ee7ff', '#ff5ec8', '#ffd36b'][Math.floor(R() * 3)]);
       // пол
@@ -198,7 +211,7 @@ window.NoirRoom = (() => {
     // ---------- Камера, ввод ----------
     resize(w, h) {
       this.W = w; this.H = h; const asp = w / h, port = asp < 0.9;
-      const vh = (port ? 6.2 / asp : Math.min(11.5, Math.max(8, 16.5 / asp))) / this.zoom;
+      const vh = (this.kit ? (port ? 8 / asp : Math.max(5.4, 9 / asp)) : port ? 6.2 / asp : Math.min(11.5, Math.max(8, 16.5 / asp))) / this.zoom;
       this.cam.left = (-vh * asp) / 2; this.cam.right = (vh * asp) / 2; this.cam.top = vh / 2; this.cam.bottom = -vh / 2; this.cam.updateProjectionMatrix();
       this.port = port;
     }
@@ -218,7 +231,7 @@ window.NoirRoom = (() => {
       if (this.pt) { const pt = this.pt; return this.img2w((cx - pt.ox) / pt.s, (cy - pt.oy) / pt.s); }
       this.v2.set((cx / this.W) * 2 - 1, -(cy / this.H) * 2 + 1); this.ray.setFromCamera(this.v2, this.cam);
       const p = this.ray.ray.intersectPlane(this.plane, this.tmp); if (!p) return null;
-      if (Math.abs(p.x) > RW / 2 || Math.abs(p.z) > RD / 2) return null;
+      if (this.kit ? Math.abs(p.x) > this.kit.W / 2 || Math.abs(p.z) > this.kit.D / 2 : Math.abs(p.x) > RW / 2 || Math.abs(p.z) > RD / 2) return null;
       return [p.x, p.z];
     }
     project(v) { const p = this.tmp.copy(v).project(this.pt ? this.pcam : this.cam); return [((p.x + 1) / 2) * this.W, ((1 - p.y) / 2) * this.H]; }
@@ -237,7 +250,7 @@ window.NoirRoom = (() => {
         p.g.position.set(p.pos.x, 0, p.pos.y);
         p.talkT = Math.max(0, p.talkT - dt);
         // куда смотрит на экране: вправо по экрану = (x − z); разворот плавный, как переворот карточки
-        const sx = Math.sin(p.face) - Math.cos(p.face); if (Math.abs(sx) > 0.3) p.flip = sx > 0 ? 1 : -1;
+        const A0 = this.kit ? this.kit.az : Math.PI / 4, sx = (Math.sin(p.face) * Math.cos(A0) - Math.cos(p.face) * Math.sin(A0)) * 1.414; if (Math.abs(sx) > 0.3) p.flip = sx > 0 ? 1 : -1;
         p.fx += (p.flip - p.fx) * Math.min(1, dt * 12);
         const walk = !!p.tgt, ph = (p.ph += dt * (walk ? 9 : p.talkT > 0 ? 5 : 1.6));
         const bob = walk ? Math.abs(Math.sin(ph)) * 0.07 : p.talkT > 0 ? Math.abs(Math.sin(ph)) * 0.025 : 0;
@@ -253,7 +266,7 @@ window.NoirRoom = (() => {
           const w = p.bw * (1 - br * 0.5), hh = p.bh * (1 + br);
           b.scale.set(w * (Math.abs(p.fx) < 0.08 ? 0.08 : p.fx), hh, 1);
           b.position.set(0, hh / 2 + (p.wfOk && walk ? bob * 0.3 : bob), 0);
-          b.rotation.set(0, Math.PI / 4, walk ? Math.sin(ph) * 0.045 : p.talkT > 0 ? Math.sin(ph * 0.5) * 0.02 : 0, 'YXZ');
+          b.rotation.set(0, A0, walk ? Math.sin(ph) * 0.045 : p.talkT > 0 ? Math.sin(ph * 0.5) * 0.02 : 0, 'YXZ');
         }
         p.ringT = Math.max(0, (p.ringT || 0) - dt);
         p.ring.material.opacity = p.ringT > 0 ? p.ringT * 0.5 : 0; p.ring.scale.setScalar(1 + (1 - Math.min(1, p.ringT)) * 0.3);
@@ -264,6 +277,7 @@ window.NoirRoom = (() => {
         if (H.bill) { H.bill.rotation.y = Math.PI / 4; }
       }
       if (this.pt) { this.panPaint(dt, me, focus, dlgSide); return; }
+      if (this.kit) { this.kitFrame(dt, me, focus, dlgSide); return; }
       // камера: следует за своим игроком; в диалоге — на собеседника, сдвиг от панели диалога
       const P = this.P[me]; const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
       const fw = focus ? 0.85 : this.port ? 0.75 : 0.4; // насколько камера держится за игроком, а не за центром комнаты
@@ -288,6 +302,134 @@ window.NoirRoom = (() => {
       const H = this.hots[id], pt = this.pt; if (!H) return [-999, -999];
       if (pt && H.img) return [H.img[0] * pt.s + pt.ox, H.img[1] * pt.s + pt.oy];
       return this.project(H.anchor);
+    }
+
+    // ================= Комната из модулей: настоящее 3D, камеру можно поворачивать =================
+    // Пол и стены — плоскости в пространстве с нарисованными текстурами, мебель — вырезанные картинки,
+    // которые стоят на полу и всегда смотрят в камеру. Кто кого закрывает — по точке на полу (как в 2.5D-играх).
+    setKit(id, L, hots, A) {
+      const T = THREE, K = A.kit, w = (this.world = new T.Group()); this.scene.add(w); this.hots = {}; this.locId = id;
+      this.scene.background = new T.Color('#05050b');
+      const W = K.room[0], D = K.room[1], kit = (this.kit = { W, D, az: Math.PI / 4, azT: Math.PI / 4, az0: Math.PI / 4, e: 0.55, items: [], lights: [], K, wallH: K.wallH || 3.4, spawn: K.spawn });
+      Object.values(this.P).forEach((p) => { if (p.bill) { p.bill.material.depthTest = false; p.bill.material.depthWrite = false; } });
+      const url = (n) => `${K.base}${n}?v=${window.CONFIG ? CONFIG.version : 1}`;
+      const load = (n, cb) => new T.TextureLoader().load(url(n), (tx) => { if (this.world !== w) { tx.dispose(); return; } tx.anisotropy = 8; cb(tx); });
+      // четырёхугольник: 4 точки в мире ↔ 4 пикселя картинки (для изометрии это точное аффинное соответствие)
+      const quad = (P3, px, tx, ro) => {
+        const g = new T.BufferGeometry(), im = tx.image;
+        g.setAttribute('position', new T.Float32BufferAttribute(P3.flat(), 3));
+        g.setAttribute('uv', new T.Float32BufferAttribute(px.map(([x, y]) => [x / im.width, 1 - y / im.height]).flat(), 2));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide, depthTest: false, depthWrite: false, color: K.tint || '#ffffff' }));
+        m.renderOrder = ro; m.frustumCulled = false; w.add(m); return m;
+      };
+      const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
+      // пол: ромб B (дальний) R (правый) F (ближний) L (левый)
+      load(K.floor, (tx) => {
+        const e = kEdges(tx.image), B = e.top, Lp = [e.x0, e.colTop(e.x0)], R = [e.x1, e.colTop(e.x1)], F = [Lp[0] + R[0] - B[0], Lp[1] + R[1] - B[1]];
+        kit.e = Math.asin(Math.min(0.9, Math.max(0.3, (R[1] - B[1]) / (R[0] - B[0])))); // наклон камеры — как у художника
+        quad([[X0, 0, Z0], [X1, 0, Z0], [X1, 0, Z1], [X0, 0, Z1]], [B, R, F, Lp], tx, -3);
+      });
+      // стены: нижняя кромка картинки — по краю пола, высота — по пропорциям картинки
+      const wall = (n, a, b, cut) => load(n, (tx) => {
+        const e = kEdges(tx.image), ww = e.x1 - e.x0, xa = e.x0 + ww * cut[0], xb = e.x1 - ww * cut[1];
+        const p = [[xa, e.colBot(xa)], [xb, e.colBot(xb)], [xb, e.colTop(xb)], [xa, e.colTop(xa)]], H = kit.wallH;
+        const m = quad([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]]], p, tx, -2);
+        (K.wallLights || []).filter((l) => l.n === n).forEach((l) => {
+          const u = (l.px[0] - xa) / (xb - xa), bot = e.colBot(Math.round(l.px[0])), top = e.colTop(Math.round(l.px[0])), v = (bot - l.px[1]) / (bot - top);
+          this.kitGlow(new T.Vector3(a[0] + (b[0] - a[0]) * u, H * v, a[1] + (b[1] - a[1]) * u), l);
+        });
+        return m;
+      });
+      wall(K.wallL, [X0, Z1], [X0, Z0], K.cutL || [0.03, 0.005]); // стена с дверью: от ближнего края к углу
+      wall(K.wallR, [X0, Z0], [X1, Z0], K.cutR || [0.005, 0.03]); // стена с окном: от угла к правому краю
+      // мебель
+      const kf = K.ppm || 150;
+      K.items.forEach((it) => {
+        const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, color: K.tint || '#ffffff' }));
+        m.visible = false; m.frustumCulled = false; w.add(m);
+        const o = { it, m, ready: false, fp: it.fp || [0.3, 0.3], y: it.y || 0 };
+        load(it.n, (tx) => {
+          const im = tx.image, e = kEdges(im), s = (it.k || 1) / kf;
+          o.w = im.width * s; o.h = im.height * s; o.c = [(e.bot[0] - im.width / 2) * s, (im.height / 2 - e.bot[1]) * s]; // точка касания пола в плоскости картинки
+          if (it.flip) { o.c[0] = -o.c[0]; tx.wrapS = T.RepeatWrapping; tx.repeat.x = -1; }
+          m.material.map = tx; m.material.needsUpdate = true; m.scale.set(o.w, o.h, 1); m.visible = true; o.ready = true;
+          if (it.light) o.light = this.kitGlow(new T.Vector3(), { c: it.light[3] || '#ffc27a', r: it.light[2] || 1.6, k: it.light[4] || 0.32, flick: true }), (o.lp = it.light);
+        });
+        kit.items.push(o);
+      });
+      // точки осмотра
+      hots.forEach((hh) => {
+        const sp = (K.hots || {})[hh.id] || {}, it = K.items.find((x) => x.hot === hh.id);
+        const x = sp.at ? sp.at[0] : it ? it.x : 0, z = sp.at ? sp.at[1] : it ? it.z : 0, fp = it && it.fp ? it.fp : [0.3, 0.3];
+        const H = { h: hh, g: new T.Group() }; w.add(H.g);
+        H.anchor = new T.Vector3(x, sp.y != null ? sp.y : (it ? (it.y || 0) + (it.lab || 1.1) : 1.2), z); H.look = [x, z];
+        H.stand = sp.st || this.kitFree(x + fp[0] + 0.55, z + fp[1] + 0.55);
+        this.hots[hh.id] = H;
+      });
+    }
+    kitGlow(pos, l) {
+      const T = THREE;
+      this.glowTex = this.glowTex || this.canvasTex(128, 128, (g) => { const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.3, 'rgba(255,255,255,0.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); });
+      const s = new T.Sprite(new T.SpriteMaterial({ map: this.glowTex, color: l.c || '#ffc27a', transparent: true, blending: T.AdditiveBlending, depthTest: false, depthWrite: false, opacity: l.k || 0.3 }));
+      s.position.copy(pos); const r = l.r || 1.6; s.scale.set(r, r, 1); s.renderOrder = 9000; this.world.add(s);
+      const g = { s, l, ph: Math.random() * 10 }; this.kit.lights.push(g); return g;
+    }
+    // ближайшая точка, где можно стоять (не в мебели, не за стенами)
+    kitFree(x, z) {
+      const k = this.kit, m = 0.4; x = clamp(x, -k.W / 2 + m, k.W / 2 - m); z = clamp(z, -k.D / 2 + m, k.D / 2 - m);
+      for (const o of k.items) {
+        if (o.it.solid === false) continue;
+        const [fx, fz] = o.fp, dx = x - o.it.x, dz = z - o.it.z, ox = fx + 0.22 - Math.abs(dx), oz = fz + 0.22 - Math.abs(dz);
+        if (ox > 0 && oz > 0) { if (ox < oz) x += Math.sign(dx || 1) * ox; else z += Math.sign(dz || 1) * oz; }
+      }
+      for (const [bx, bz, fx, fz] of k.K.blocks || []) { const dx = x - bx, dz = z - bz, ox = fx + 0.22 - Math.abs(dx), oz = fz + 0.22 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) x += Math.sign(dx || 1) * ox; else z += Math.sign(dz || 1) * oz; } }
+      return [clamp(x, -k.W / 2 + m, k.W / 2 - m), clamp(z, -k.D / 2 + m, k.D / 2 - m)];
+    }
+    rotBy(d) { const k = this.kit; if (!k) return; k.azT = clamp(k.azT + d * 0.27, k.az0 - 0.54, k.az0 + 0.54); }
+    kitFrame(dt, me, focus, side) {
+      const T = THREE, k = this.kit, cam = this.cam;
+      k.az += (k.azT - k.az) * Math.min(1, dt * 5);
+      const P = this.P[me]; const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
+      const fw = focus ? 0.8 : this.port ? 0.7 : 0.35;
+      this.camT.set(tx * fw, 1.1, tz * fw); this.camC.lerp(this.camT, Math.min(1, dt * 3));
+      const ce = Math.cos(k.e), dir = new T.Vector3(Math.sin(k.az) * ce, Math.sin(k.e), Math.cos(k.az) * ce);
+      cam.position.copy(this.camC).addScaledVector(dir, 40); cam.up.set(0, 1, 0); cam.lookAt(this.camC);
+      const sx = side ? side[0] : 0, sy = side ? side[1] : 0, kk = Math.min(1, dt * 3);
+      this.sh = this.sh || [0, 0]; this.sh[0] += (sx - this.sh[0]) * kk; this.sh[1] += (sy - this.sh[1]) * kk;
+      cam.updateMatrixWorld();
+      const right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+      cam.position.addScaledVector(right, (cam.right - cam.left) * this.sh[0]).addScaledVector(up, (cam.top - cam.bottom) * this.sh[1]);
+      cam.updateMatrixWorld();
+      // мебель: плоскость лицом к камере, точка касания — на ближнем к камере углу «следа» на полу
+      const sa = Math.sin(k.az), ca = Math.cos(k.az), depth = (x, z) => x * sa + z * ca;
+      const tmp = new T.Vector3();
+      for (const o of k.items) {
+        if (!o.ready) continue; const it = o.it;
+        const cx = it.x + Math.sign(sa) * o.fp[0] * (it.front === false ? 0 : 1), cz = it.z + Math.sign(ca) * o.fp[1] * (it.front === false ? 0 : 1);
+        o.m.quaternion.copy(cam.quaternion);
+        tmp.set(cx, o.y, cz).addScaledVector(right, -o.c[0]).addScaledVector(up, -o.c[1]);
+        o.m.position.copy(tmp);
+        o.d = depth(it.x, it.z);
+        if (o.light) { const [lx, ly] = o.lp; o.light.s.position.copy(tmp).addScaledVector(right, (lx - 0.5) * o.w).addScaledVector(up, (0.5 - ly) * o.h); }
+      }
+      // порядок рисования: дальнее раньше; герой перед предметом, если ближайшая к нему точка следа предмета дальше героя
+      const items = k.items.filter((o) => o.ready).sort((a, b) => a.d - b.d);
+      items.forEach((o, i) => (o.m.renderOrder = 10 + i * 10));
+      const actors = [];
+      for (const r in this.P) actors.push({ x: this.P[r].pos.x, z: this.P[r].pos.y, m: this.P[r].bill, p: this.P[r] });
+      for (const id in this.hots) { const H = this.hots[id]; if (H.bill) actors.push({ x: H.look[0], z: H.look[1], m: H.bill }); }
+      actors.forEach((a) => {
+        let ro = 5; const da = depth(a.x, a.z);
+        items.forEach((o) => { const qx = clamp(a.x, o.it.x - o.fp[0], o.it.x + o.fp[0]), qz = clamp(a.z, o.it.z - o.fp[1], o.it.z + o.fp[1]); if (da >= depth(qx, qz) - 0.02) ro = Math.max(ro, o.m.renderOrder + 5); });
+        a.ro = ro + da * 0.001;
+      });
+      actors.sort((a, b) => a.ro - b.ro).forEach((a, i) => { if (a.m) a.m.renderOrder = Math.floor(a.ro) + (i % 4) * 0.01 + 1; });
+      // фигуры героев — тоже лицом к камере по горизонтали
+      for (const r in this.P) if (this.P[r].bill) this.P[r].bill.rotation.y = k.az;
+      // свет: дышит и чуть мерцает
+      k.t = (k.t || 0) + dt;
+      k.lights.forEach((g) => { const b = g.l.k || 0.3; g.s.material.opacity = b * (0.88 + Math.sin(k.t * 1.3 + g.ph) * 0.08 + (g.l.flick && Math.random() < 0.03 ? -0.15 : 0)); });
     }
 
     // ================= Нарисованная локация (изометрия из GPT) =================

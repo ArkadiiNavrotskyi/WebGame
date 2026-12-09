@@ -818,3 +818,11 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
     box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 10px var(--c); }
   .nr.iso .nr-hot.done i { opacity: 0.55; }
 }
+
+/* ---------- Поворот комнаты из модулей ---------- */
+.nr-rot { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 6; display: none; align-items: center; gap: 8px;
+  padding: 5px 6px; border-radius: 999px; background: rgba(8, 9, 18, 0.72); border: 1px solid rgba(159, 184, 255, 0.35); }
+.nr.iso .nr-rot { display: flex; }
+.nr-rot span { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #b9c6ff; }
+.nr-rot button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #9fb8ff; background: rgba(20, 24, 48, 0.85); color: #e6ecff; font-size: 24px; line-height: 1; cursor: pointer; }
+.nr-rot button:active { transform: scale(0.92); background: rgba(60, 80, 150, 0.9); }

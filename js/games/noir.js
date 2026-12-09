@@ -464,14 +464,13 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this._isoKey !== key) {
         const newLoc = !this._isoKey || this._isoKey.split('|')[0] !== `${S.cs}:${S.loc}`; this._isoKey = key;
         const A = L.art;
-        // тестовая комната из модулей: собирается один раз, потом как обычная нарисованная
-        if (A && A.kit && !A.built && !A.busy && NOIR.buildKit) { A.busy = 1; NOIR.buildKit(A.kit).then((K) => { A.built = { ...A, ...K, at: { ...K.at, ...(A.at || {}) }, st: { ...K.st, ...(A.st || {}) } }; A.busy = 0; this._isoKey = null; if (this.S) this.render(true); }).catch((e) => { A.busy = 0; console.warn('kit', e); }); }
-        const paint = A && A.kit ? A.built || null : A && ART.list && ART.list[A.img] ? { ...A, url: ART.url(A.img) } : null;
+        const paint = A && A.kit ? A : A && ART.list && ART.list[A.img] ? { ...A, url: ART.url(A.img) } : null;
         R.setLoc(S.loc, L, L.hot.map((H) => {
           const npc = H.talk === 'final' ? this.C.finalNpc || 'mark' : H.talk, p = npc ? this.C.people[npc] : null;
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
         }), paint);
         if (newLoc || paint) R.spawn();
+        this.rotUI(!!(A && A.kit));
         // при входе все подписи видны 3,5 с, дальше — только рядом или при наведении
         if (newLoc) { const hb = this.q('.nr-hots'); hb.classList.add('peek'); clearTimeout(this._peek); this._peek = setTimeout(() => hb.classList.remove('peek'), 3500);  if (!Store.get('nrPingTip', 0)) { Store.set('nrPingTip', 1); setTimeout(() => this.toast(this.ctx.me.touch ? 'Совет: зажми палец на сцене — напарник увидит метку «смотри сюда»' : 'Совет: правый клик по сцене — напарник увидит метку «смотри сюда»'), 5000); } }
       }
@@ -497,6 +496,17 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       }));
       this.hotEls = [...box.querySelectorAll('.nr-hot')].map((b) => ({ b, id: b.dataset.id }));
       this.layoutFrame();
+    }
+    // кнопки поворота комнаты (только в комнате из модулей) + клавиши Q / E
+    rotUI(on) {
+      let rb = this.q('.nr-rot');
+      if (!on) { if (rb) rb.remove(); return; }
+      if (rb) return;
+      rb = h('<div class="nr-rot"><button data-d="-1" aria-label="Повернуть влево">‹</button><span>поворот</span><button data-d="1" aria-label="Повернуть вправо">›</button></div>');
+      this.el.appendChild(rb);
+      rb.addEventListener('pointerdown', (e) => e.stopPropagation());
+      rb.querySelectorAll('button').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (this.room) this.room.rotBy(+b.dataset.d); }));
+      if (!this._rotKey) { this._rotKey = (e) => { if (!this.room || !this.room.kit || !this.isoOn() || /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return; const k = e.key.toLowerCase(); if (k === 'q' || k === 'й') this.room.rotBy(-1); if (k === 'e' || k === 'у') this.room.rotBy(1); }; addEventListener('keydown', this._rotKey); }
     }
     myWalk(x, z, cb) {
       const R = this.room, to = R.walkTo(this.role, x, z, cb), p = R.P[this.role].pos;
