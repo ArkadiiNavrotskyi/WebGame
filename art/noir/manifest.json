@@ -1,4 +1,6 @@
 {
+ "bg_ending": "bg_ending.jpg",
+ "ch1_end": "ch1_end.jpg",
  "cover": "cover.jpg",
  "intro_call": "intro_call.jpg",
  "intro_city": "intro_city.jpg",
@@ -7,7 +9,11 @@
  "intro_emp": "intro_emp.jpg",
  "intro_memory": "intro_memory.jpg",
  "loc_apt": "loc_apt.jpg",
+ "loc_clinic": "loc_clinic.jpg",
  "loc_club": "loc_club.jpg",
+ "loc_dress": "loc_dress.jpg",
+ "loc_market": "loc_market.jpg",
+ "loc_office": "loc_office.jpg",
  "loc_precinct": "loc_precinct.jpg",
  "logo": "logo.png",
  "n_det": "n_det.png",

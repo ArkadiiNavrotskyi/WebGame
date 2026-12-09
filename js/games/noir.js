@@ -168,25 +168,35 @@
       const S = this.S, C = this.C, r = m.r; if (!S) return;
       switch (m.k) {
         case 'start': { const keep = this.S.n; this.S = this.fresh(); this.S.n = keep; this.S.ph = 'intro'; break; }
-        case 'cont': { const s = Store.get(SAVE, null); if (s && s.ph && s.ph !== 'end') { s.n = S.n; s.chk = null; this.S = s; } break; }
-        case 'intro': if (S.ph !== 'intro' || m.i !== S.intro) return; S.intro++; if (S.intro >= C.intro.length) { S.ph = 'scene'; S.loc = 'apt'; } break;
+        case 'cont': { const s = Store.get(SAVE, null); if (s && s.ph && s.ph !== 'end') { s.n = S.n; s.chk = null; s.pz = null; this.S = s; } break; }
+        case 'intro': if (S.ph !== 'intro' || m.i !== S.intro) return; S.intro++; if (S.intro >= C.intro.length) { S.ph = 'scene'; S.loc = 'apt'; this.chapter('ch1'); } break;
         case 'map': if (S.ph !== 'scene' || S.dlg) return; S.ph = 'map'; break;
         case 'go': {
           const L = C.locs[m.loc]; if (!L || !L.open(S.F) || S.dlg || !(S.ph === 'map' || S.ph === 'scene')) return;
           S.ph = 'scene'; S.loc = m.loc; this.ev({ k: 'go', loc: m.loc }); break;
         }
         case 'hot': {
-          if (S.ph !== 'scene' || S.dlg) return;
+          if (S.ph !== 'scene' || S.dlg || S.pz) return;
           const H = C.locs[S.loc].hot.find((x) => x.id === m.id); if (!H || !this.has(H.need)) return;
           if (H.go) { const L = C.locs[H.go]; if (!L || !L.open(S.F)) return; S.loc = H.go; this.ev({ k: 'go', loc: H.go, sub: 1 }); break; }
           if (H.talk) { this.startDlg(H.talk); break; }
           if (H.r !== '*' && H.r !== r) return;
-          const key = `${S.loc}.${H.id}.${r}`;
-          const txt = H.txt && typeof H.txt === 'object' ? H.txt[r] : H.txt;
-          if (!S.I[key]) { S.I[key] = 1; if (txt) S.N[r].unshift({ t: H.t, x: txt }); }
-          if (H.set) S.F[H.set] = 1;
-          this.addClue(H.clue, r);
-          this.ev({ k: 'insp', r, loc: S.loc, id: H.id });
+          if (S.pz) return;
+          // точка с мини-игрой: сначала её надо решить вдвоём
+          if (H.pz && window.NoirPZ && !S.F[`pz_${S.loc}_${H.id}`]) { S.pz = { id: H.pz.id, loc: S.loc, hot: H.id, by: r, v: NoirPZ[H.pz.id].init(H), done: 0 }; this.ev({ k: 'pz', r, id: H.pz.id }); break; }
+          this.inspect(H, r);
+          break;
+        }
+        case 'pzgo': {
+          const H = C.locs[S.loc] && C.locs[S.loc].hot.find((x) => x.id === m.id);
+          if (!H || !H.code || S.pz || S.F[H.code.set] || !this.has(H.code.need) || !window.NoirPZ) return;
+          S.pz = { id: 'drum', loc: S.loc, hot: H.id, by: r, v: NoirPZ.drum.init(H), done: 0 }; this.ev({ k: 'pz', r, id: 'drum' }); break;
+        }
+        case 'pz': { const Z = S.pz; if (!Z || Z.done) return; if (NoirPZ[Z.id].act(Z.v, r, m)) this.pzWin(Z); break; }
+        case 'pzx': if (!S.pz || S.pz.done) return; S.pz = null; break;
+        case 'inter': {
+          if (S.ph !== 'inter' || !S.it || m.i !== S.it.i) return; S.it.i++;
+          if (S.it.i >= C.inter[S.it.id].slides.length) { S.ph = 'scene'; S.it = null; }
           break;
         }
         case 'code': {
@@ -214,7 +224,8 @@
           if (st.det != null && st.emp != null) {
             if (st.det === st.emp && st.det === D.ok) {
               st.done = 1; this.ev({ k: 'ded', id: D.id, ok: 1 });
-              if (['D3', 'D4', 'D5'].every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); }
+              if (D.id === 'D3') this.chapter('ch2');
+              if (['D3', 'D4', 'D5'].every((id) => S.D[id] && S.D[id].done) && !S.F.accuse) { S.F.accuse = 1; this.ev({ k: 'accuse' }); this.chapter('ch3'); }
             } else if (st.det === st.emp) { st.det = st.emp = null; st.msg = 'wrong'; this.ev({ k: 'ded', id: D.id, ok: 0 }); }
             else st.msg = 'diff';
           }
@@ -231,6 +242,25 @@
       }
       this.broadcast();
     }
+    inspect(H, r) {
+      const S = this.S, key = `${S.loc}.${H.id}.${r}`, txt = H.txt && typeof H.txt === 'object' ? H.txt[r] : H.txt;
+      if (!S.I[key]) { S.I[key] = 1; if (txt) S.N[r].unshift({ t: H.t, x: txt }); }
+      if (H.set) S.F[H.set] = 1;
+      this.addClue(H.clue, r);
+      this.ev({ k: 'insp', r, loc: S.loc, id: H.id });
+    }
+    pzWin(Z) {
+      const S = this.S, H = this.C.locs[Z.loc].hot.find((x) => x.id === Z.hot); Z.done = 1;
+      this.ev({ k: 'pzok', id: Z.id });
+      setTimeout(() => {
+        const S2 = this.S; if (this.dead || S2.pz !== Z) return; S2.pz = null;
+        if (Z.id === 'drum') { S2.F[H.code.set] = 1; this.addClue(H.code.clue, Z.by); S2.N.det.unshift({ t: H.t, x: H.code.ok }); S2.N.emp.unshift({ t: H.t, x: H.code.ok }); this.ev({ k: 'code', ok: 1, r: Z.by, txt: H.code.ok }); }
+        else { S2.F[`pz_${Z.loc}_${Z.hot}`] = 1; if (S2.loc === Z.loc) this.inspect(H, Z.by); }
+        this.broadcast();
+      }, 1700);
+    }
+    // интерлюдия-глава: слайды между частями дела
+    chapter(id) { const S = this.S; if (!this.C.inter[id] || S.F[`ch_${id}`]) return; S.F[`ch_${id}`] = 1; S.ph = 'inter'; S.it = { id, i: 0 }; S.dlg = null; S.pz = null; }
     startDlg(npc) {
       const D = this.C.dlg[npc]; if (!D) return;
       this.S.dlg = { npc, node: null, log: [], k: (this.S.dlg ? this.S.dlg.k : 0) + 1 + Math.floor(Math.random() * 1000) };
@@ -282,8 +312,10 @@
         }
         case 'code': if (e.ok) { SFX.play('win'); this.note = null; this.renderNote(); this.showText('Шкатулка открыта', e.txt); } else if (me) { SFX.play('fail'); this.toast('Шкатулка не открылась. Код другой.'); } break;
         case 'go': SFX.play('whoosh'); this.fadeFlash(); break;
+        case 'pz': if (!me) this.toast(`${this.nm(e.r)} зовёт: нужна твоя помощь`); SFX.play('magic'); this.note = null; this.renderNote(); break;
+        case 'pzok': SFX.play('win'); break;
         case 'ded': SFX.play(e.ok ? 'magic' : 'fail'); if (!e.ok) this.toast('Вы сошлись, но вывод неверный. Перечитайте улики.'); break;
-        case 'accuse': setTimeout(() => { if (this.dead || this.S.ph !== 'scene') return; SFX.play('bellLow'); this.showText('Пазл сложился', 'Марк Сорель. Он был у Лины, у него был экстрактор, и у него была причина. Кабинет Марка — над залом «Синего кита». Пора поговорить начистоту.'); }, 900); break;
+        case 'accuse': setTimeout(() => { if (this.dead || this.S.ph !== 'scene' || this.C.inter.ch3) return; SFX.play('bellLow'); this.showText('Пазл сложился', 'Марк Сорель. Он был у Лины, у него был экстрактор, и у него была причина. Кабинет Марка — над залом «Синего кита». Пора поговорить начистоту.'); }, 900); break;
         case 'arrest': SFX.play('thunder'); break;
       }
     }
@@ -307,6 +339,7 @@
         <div class="nr-ov"></div>
         <div class="nr-note"></div>
         <div class="nr-pcard"></div>
+        <div class="nr-pz"></div>
         <div class="nr-board"></div>
       </div>`));
       this.ctx.ui.appendChild(el);
@@ -324,6 +357,7 @@
 
     apply(S) {
       const prev = this.S; this.S = S;
+      if (prev && prev.ph !== S.ph && this.boardOpen) { this.boardOpen = false; this.renderBoard(); }
       if (S.ph !== 'scene' && this.note) { this.note = null; this.renderNote(); }
       if (prev && prev.ph !== S.ph && S.ph !== 'scene' && S.ph !== 'map') { const nb = this.q('.nr-note'); nb.classList.remove('on'); nb.innerHTML = ''; }
       this.render(!prev || prev.ph !== S.ph || prev.loc !== S.loc);
@@ -344,6 +378,21 @@
       this.renderOv();
       if (this.boardOpen) this.renderBoard();
       if (this.note) this.renderNote();
+      this.renderPz();
+    }
+    renderPz() {
+      const S = this.S, Z = S && S.ph === 'scene' ? S.pz : null, box = this.q('.nr-pz');
+      if (!Z || !window.NoirPZ) { if (this.pzM) this.pzM.stop(); this.pzM = null; this.pzK = null; box.classList.remove('on'); box.innerHTML = ''; return; }
+      const key = `${Z.id}.${Z.loc}.${Z.hot}`, D = NoirPZ[Z.id];
+      if (this.pzK !== key) {
+        if (this.pzM) this.pzM.stop(); this.pzK = key;
+        box.innerHTML = `<div class="pz ${this.role}" style="--c:${ROLE[this.role].c}"><div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
+          <div class="pz-won">Получилось</div><div class="pz-f"><button class="nr-btn ghost" id="pzX">Отложить</button></div></div>`;
+        box.classList.add('on');
+        this.pzM = D.mount($('.pz-b', box), { role: this.role, other: this.other, names: { det: this.nm('det'), emp: this.nm('emp') }, art: ART, v0: Z.v, send: (op, d) => this.ask('pz', { op, ...d }), sfx: (n) => SFX.play(n) });
+        $('#pzX', box).onclick = () => { SFX.play('click'); this.ask('pzx'); };
+      }
+      this.pzM.update(Z.v, Z.done); $('.pz', box).classList.toggle('won', !!Z.done);
     }
 
     // ---------- Сцена ----------
@@ -466,11 +515,11 @@
         <p>${esc(this.fill(txt || ''))}</p>
         ${S.F[H.code && H.code.set] ? `<p class="nr-ok">${esc(H.code.ok)}</p>` : ''}
         ${c ? `<div class="nr-got">${c.ic} В доску улик: <b>${esc(c.t)}</b></div>` : ''}
-        ${codeUI ? `<div class="nr-code"><input inputmode="numeric" maxlength="4" placeholder="····"><button class="nr-btn" id="nrCode">Открыть</button></div>` : ''}
+        ${codeUI ? `<div class="nr-code"><button class="nr-btn" id="nrCode">Крутить барабаны замка</button></div>` : ''}
         <button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
       box.classList.add('on');
       $('#nrNoteX', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); };
-      if (codeUI) { const inp = $('input', box); const go = () => { const v = inp.value.replace(/\D/g, ''); if (v.length === 4) this.ask('code', { id: H.id, v }); }; $('#nrCode', box).onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); }; }
+      if (codeUI) $('#nrCode', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); this.ask('pzgo', { id: H.id }); };
     }
     showText(title, text) {
       const box = this.q('.nr-note');
@@ -569,7 +618,7 @@
     // ---------- Оверлеи: меню, вступление, финал ----------
     renderOv() {
       const S = this.S, C = this.C, box = this.q('.nr-ov');
-      const key = `${S.ph}:${S.intro}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
+      const key = `${S.ph}:${S.intro}:${S.it ? S.it.id + S.it.i : ''}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
       if (this._ovKey === key) return; this._ovKey = key;
       if (S.ph === 'menu') {
         const sv = Store.get(SAVE, null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
@@ -586,6 +635,13 @@
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
         $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('intro', { i: S.intro }); };
+      } else if (S.ph === 'inter' && S.it) {
+        const I = C.inter[S.it.id], [img, text] = I.slides[S.it.i], last = S.it.i === I.slides.length - 1;
+        box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap">${S.it.i === 0 ? `<div class="nr-chap"><small>${esc(I.n)}</small><b>${esc(I.t)}</b></div>` : ''}<p></p><button class="nr-btn" id="nrNext">${last ? esc(I.go || 'Продолжить') : 'Дальше'}</button></div></div>`;
+        const p = $('p', box), full = this.fill(text); let i = 0;
+        clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
+        $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
+        $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('inter', { i: S.it.i }); };
       } else if (S.ph === 'ending') {
         const E = C.ending, mine = S.end.v[this.role], theirs = S.end.v[this.other];
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><p>${esc(E.q)}</p>
