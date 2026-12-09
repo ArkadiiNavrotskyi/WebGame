@@ -134,6 +134,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       'Проверки навыков — бросок 2 кубиков. Второй игрок может <b>поддержать</b> (+2).',
       'На доске улик делайте выводы: ответы обоих должны совпасть.',
       'Мини-игры — на двоих: один видит, другой действует. Говорите голосом!',
+      '<b>Метка «смотри сюда»</b>: зажми палец на сцене (на ПК — правый клик), и напарник увидит, куда ты показываешь.',
       'Люди помнят, как вы с ними говорили: доверие открывает новые реплики.',
     ],
     info() { const s = Store.get(SAVE, null); return s && s.ph && s.ph !== 'menu' ? (s.ph === 'end' ? 'дело №1 раскрыто ✓' : 'дело №1 · в процессе') : 'новое · кибер-нуар · 3D'; },
@@ -191,6 +192,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       else if (d.a === 'ev') this.onEv(d.e);
       else if (d.a === 'act' && this.ctx.isHost) this.act(d);
       else if (d.a === 'pos') this.onPos(d);
+      else if (d.a === 'ping') this.showPing(d);
     }
     has(need) {
       if (!need) return true; const S = this.S;
@@ -283,6 +285,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           if (E.v[r]) return; E.v[r] = m.v; if (E.v.det && E.v.emp) { E.split = E.v.det !== E.v.emp; E.choice = E.split ? 'lina' : E.v.det; this.ev({ k: 'reveal' }); setTimeout(() => { if (this.S.ph === 'ending') { this.S.ph = 'end'; this.broadcast(); } }, 3200); }
           break;
         }
+        case 'note': if (S.ph !== 'end') return; S.notes = S.notes || {}; S.notes[r] = String(m.txt || '').trim().slice(0, 400); break;
         case 'menu': if (S.ph === 'end') { this.S = this.fresh(); this.S.n = S.n; Store.set(SAVE, null); } break;
         default: return;
       }
@@ -427,7 +430,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (S.ph === 'scene') this.renderScene(big);
       this.renderDlg();
       this.renderMapUI();
-      this.renderOv();
+      this.renderOv(); this.renderNotes();
       if (this.boardOpen) this.renderBoard();
       if (this.note) this.renderNote();
       this.renderPz();
@@ -462,7 +465,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         }), paint);
         if (newLoc || paint) R.spawn();
         // при входе все подписи видны 3,5 с, дальше — только рядом или при наведении
-        if (newLoc) { const hb = this.q('.nr-hots'); hb.classList.add('peek'); clearTimeout(this._peek); this._peek = setTimeout(() => hb.classList.remove('peek'), 3500); }
+        if (newLoc) { const hb = this.q('.nr-hots'); hb.classList.add('peek'); clearTimeout(this._peek); this._peek = setTimeout(() => hb.classList.remove('peek'), 3500);  if (!Store.get('nrPingTip', 0)) { Store.set('nrPingTip', 1); setTimeout(() => this.toast(this.ctx.me.touch ? 'Совет: зажми палец на сцене — напарник увидит метку «смотри сюда»' : 'Совет: правый клик по сцене — напарник увидит метку «смотри сюда»'), 5000); } }
       }
       const box = this.q('.nr-hots');
       L.hot.forEach((H) => R.setVis(H.id, this.has(H.need)));
@@ -497,6 +500,23 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (far > 1.6) R.place(d.r, d.x, d.z);
       if (d.tx != null) R.walkTo(d.r, d.tx, d.tz); else if (!p.tgt && far > 0.3) R.walkTo(d.r, d.x, d.z);
     }
+    // ---------- Метка «смотри сюда»: долгое нажатие (телефон) или правый клик (ПК) ----------
+    sendPing(cx, cy) {
+      const R = this.room; if (!R || !R.pt) return; const pt = R.pt;
+      const d = { a: 'ping', r: this.role, loc: this.S.loc, ix: (cx - pt.ox) / pt.s, iy: (cy - pt.oy) / pt.s };
+      this.ctx.send(d); this.showPing(d);
+    }
+    showPing(d) {
+      if (!this.S || d.loc !== this.S.loc || !this.isoOn()) return;
+      const me = d.r === this.role, el = h(`<div class="nr-ping ${d.r}" style="--c:${ROLE[d.r].c}"><i></i><i></i><b>${me ? 'Метка для напарника' : esc(this.nm(d.r)) + ': смотри сюда'}</b></div>`);
+      this.el.appendChild(el); (this.pings = this.pings || []).push({ el, ix: d.ix, iy: d.iy, t: 0 });
+      NSFX.bell(me ? 1318.5 : 987.8, 1.4, { vol: 0.05, ratio: 2.76 }); if (!me) { NSFX.bell(1318.5, 1.6, { vol: 0.04, when: 0.12, ratio: 2.76 }); if (navigator.vibrate) navigator.vibrate([30, 60, 30]); }
+    }
+    pingFrame(dt) {
+      if (!this.pings || !this.pings.length) return; const pt = this.room && this.room.pt;
+      this.pings = this.pings.filter((p) => { p.t += dt; if (p.t > 4.5 || !pt || !this.isoOn()) { p.el.remove(); return false; }
+        const x = p.ix * pt.s + pt.ox, b = p.b || (p.b = p.el.querySelector('b')), w = b.offsetWidth / 2 + 8; p.el.style.left = `${x}px`; b.style.transform = `translateX(calc(-50% + ${Math.max(w, Math.min(innerWidth - w, x)) - x}px))`; p.el.style.top = `${p.iy * pt.s + pt.oy}px`; if (p.t > 3.8) p.el.classList.add('out'); return true; });
+    }
     tapFx(x, y) { const t = h('<div class="nr-tap"></div>'); t.style.left = `${x}px`; t.style.top = `${y}px`; this.el.appendChild(t); setTimeout(() => t.remove(), 600); }
     drawIso(dt, t) {
       const R = this.room, S = this.S; let focus = null, side = null;
@@ -505,7 +525,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         if (RH) { focus = RH.look; ['det', 'emp'].forEach((r) => { if (!R.P[r].tgt) R.faceTo(r, focus[0], focus[1]); }); }
         side = R.port ? [0, -0.26] : [0.21, 0];
       } else if (R.port) side = [0, 0.1]; // на телефоне сцена чуть ниже: сверху шапка
-      R.update(dt, t, this.role, focus, side); R.render();
+      R.update(dt, t, this.role, focus, side); R.render(); this.pingFrame(dt);
       if (this.hotEls) {
         const W = innerWidth, top = R.port ? 150 : 100;
         const put = [];
@@ -761,11 +781,84 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           ${S.end.split ? `<p class="dim">${esc(E.split)}</p>` : ''}<p>${esc(E.text[ch])}</p>${S.F.gaveDream && E.gift ? `<p class="nr-gift">${esc(E.gift)}</p>` : ''}
           <div class="nr-stats"><span>Улик<b>${nc}/${all}</b></span><span>Выводов<b>${dn}/${C.deductions.length}</b></span><span>Проверок<b>${S.st.ok}/${S.st.rolls}</b></span><span>Дневник Лины<b>${pg}/6</b></span></div>
           ${fr.length ? `<p class="dim">Вам доверились: ${esc(fr.join(', '))}</p>` : ''}
-          <p class="dim">${esc(this.fill(E.after))}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
+          <div class="nr-notes"></div>
+          <p class="dim">${esc(this.fill(E.after))}</p><div class="nr-row"><button class="nr-btn alt" id="nrCard">Открытка на память</button><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
         NSFX.play('win'); this.voice(`end_${ch}`);
         $('#nrAgain', box).onclick = () => this.ask('menu');
+        $('#nrCard', box).onclick = () => { NSFX.play('card'); this.postcard(); };
+        this._notesK = null;
         $('#nrHub', box).onclick = () => this.ctx.exit();
       } else box.innerHTML = '';
+    }
+
+    // ---------- Финал: записки друг другу ----------
+    renderNotes() {
+      const S = this.S, box = this.q('.nr-ov .nr-notes'); if (!S || S.ph !== 'end' || !box) return;
+      const N = S.notes || {}, mine = N[this.role], theirs = N[this.other], k = JSON.stringify(N);
+      if (this._notesK === k) return; const first = this._notesK != null && theirs && !(JSON.parse(this._notesK)[this.other]); this._notesK = k;
+      const other = this.nm(this.other);
+      box.innerHTML = (theirs ? `<div class="nr-letter" style="--c:${ROLE[this.other].c}"><small>Записка · ${esc(other)}</small><p></p></div>` : '')
+        + (mine ? `<p class="nr-sent">Записка передана — ${esc(other)} уже читает.</p>`
+          : `<div class="nr-write"><small>Оставь записку ${this.other === 'emp' ? 'напарнице' : 'напарнику'}: ${esc(other)} увидит её на своём экране, и она попадёт на открытку.</small><textarea maxlength="400" rows="3" placeholder="Пара слов после дела…"></textarea><button class="nr-btn">Передать записку</button></div>`);
+      if (theirs) { const p = $('.nr-letter p', box); if (first || !this._lettered) { this._lettered = 1; NSFX.play('chime'); let i = 0; clearInterval(this._lv); this._lv = setInterval(() => { i++; p.textContent = theirs.slice(0, i); if (i >= theirs.length) clearInterval(this._lv); }, 45); } else p.textContent = theirs; }
+      const ta = $('.nr-write textarea', box);
+      if (ta) { ta.value = this._draft || ''; ta.oninput = () => (this._draft = ta.value); $('.nr-write .nr-btn', box).onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } NSFX.play('pop'); this.ask('note', { txt: t }); }; }
+    }
+
+    // ---------- Открытка на память: картинка, которую можно сохранить ----------
+    async postcard() {
+      const S = this.S, C = this.C, E = C.ending, W = 1080, H = 1350;
+      const ld = (k) => new Promise((ok) => { if (!ART.has(k)) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = ART.url(k); });
+      const [bg, pd, pe] = await Promise.all([ld(E.bg), ld('p_det'), ld('p_emp')]);
+      try { await document.fonts.load('700 60px Orbitron'); await document.fonts.load('600 30px "Exo 2"'); } catch (e) {}
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      g.fillStyle = '#07060f'; g.fillRect(0, 0, W, H);
+      if (bg) { const s = Math.max(W / bg.width, H / bg.height); g.globalAlpha = 0.85; g.drawImage(bg, (W - bg.width * s) / 2, (H - bg.height * s) / 2, bg.width * s, bg.height * s); g.globalAlpha = 1; }
+      let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(5,4,12,0.75)'); gr.addColorStop(0.35, 'rgba(5,4,12,0.25)'); gr.addColorStop(0.62, 'rgba(5,4,12,0.7)'); gr.addColorStop(1, 'rgba(5,4,12,0.95)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      // дождь
+      g.strokeStyle = 'rgba(180,210,255,0.13)'; g.lineWidth = 2; for (let i = 0; i < 160; i++) { const x = Math.random() * W, y = Math.random() * H, l = 20 + Math.random() * 40; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * 0.18, y + l); g.stroke(); }
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const glow = (txt, x, y, font, col, blur) => { g.font = font; g.shadowColor = col; g.shadowBlur = blur; g.fillStyle = col; g.fillText(txt, x, y); g.shadowBlur = blur / 3; g.fillStyle = '#fff'; g.fillText(txt, x, y); g.shadowBlur = 0; };
+      glow('НЕОНОВЫЙ ДОЖДЬ', W / 2, 120, '900 78px Orbitron, "Russo One", sans-serif', '#ff3fa8', 34);
+      g.font = '600 30px Oxanium, "Exo 2", sans-serif'; g.fillStyle = '#5ee7ff'; g.shadowColor = '#5ee7ff'; g.shadowBlur = 14; g.fillText(`ДЕЛО №${C.num} ЗАКРЫТО`, W / 2, 176); g.shadowBlur = 0;
+      // два полароида
+      const pol = (im, cx, cy, rot, name, role, col) => {
+        g.save(); g.translate(cx, cy); g.rotate(rot); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 40; g.shadowOffsetY = 16;
+        g.fillStyle = '#f4efe6'; g.fillRect(-200, -250, 400, 500); g.shadowColor = 'transparent';
+        g.fillStyle = '#111'; g.fillRect(-176, -226, 352, 392);
+        if (im) { const s = Math.max(352 / im.width, 392 / im.height); g.save(); g.beginPath(); g.rect(-176, -226, 352, 392); g.clip(); g.drawImage(im, -im.width * s / 2, -226 + (392 - im.height * s) * 0.2, im.width * s, im.height * s); g.restore(); }
+        g.fillStyle = col; g.fillRect(-176, 166, 352, 4);
+        g.fillStyle = '#2a2230'; g.font = 'italic 700 40px Georgia, serif'; g.fillText(name, 0, 214); g.font = '600 20px Oxanium, sans-serif'; g.fillStyle = '#6b6175'; g.fillText(role, 0, 240);
+        g.restore();
+      };
+      pol(pd, W / 2 - 205, 500, -0.07, this.nm('det'), 'ДЕТЕКТИВ', '#5ee7ff');
+      pol(pe, W / 2 + 205, 520, 0.06, this.nm('emp'), 'НЕЙРОЭМПАТ', '#ff5ec8');
+      glow('&', W / 2, 560, '700 96px Georgia, serif', '#ffd36b', 30);
+      // финал и счёт
+      const ch = (E.opts.find((o) => o.id === (S.end && S.end.choice)) || {}).t;
+      let y = 840; g.fillStyle = '#efe8f6'; g.font = '600 34px "Exo 2", sans-serif';
+      if (ch) { g.fillText(`Финал: ${ch}`, W / 2, y); y += 50; }
+      const nc = Object.keys(S.C).length, all = Object.keys(C.clues).length, dn = C.deductions.filter((D) => S.D[D.id] && S.D[D.id].done).length;
+      g.font = '600 26px Oxanium, sans-serif'; g.fillStyle = '#a9a3c0'; g.fillText(`улик ${nc}/${all}   ·   выводов ${dn}/${C.deductions.length}   ·   проверок ${S.st.ok}/${S.st.rolls}`, W / 2, y); y += 70;
+      // записки
+      const N = S.notes || {};
+      for (const r of ['det', 'emp']) { if (!N[r]) continue;
+        g.font = 'italic 32px Georgia, serif'; g.fillStyle = '#fff6ea'; g.shadowColor = ROLE[r].c; g.shadowBlur = 10;
+        const lines = []; let line = ''; for (const w of ('«' + N[r] + '»').split(/\s+/)) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > W - 200 && line) { lines.push(line); line = w; } else line = t; } lines.push(line);
+        lines.slice(0, 3).forEach((l, i) => g.fillText(l + (i === 2 && lines.length > 3 ? '…' : ''), W / 2, y + i * 42)); g.shadowBlur = 0;
+        y += Math.min(3, lines.length) * 42 + 4; g.font = '600 22px Oxanium, sans-serif'; g.fillStyle = ROLE[r].c; g.fillText('— ' + this.nm(r), W / 2, y); y += 56; }
+      // подпись
+      g.font = '600 24px Oxanium, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fillText(`Нижний Петроград  ·  ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}`, W / 2, H - 50);
+      const url = cv.toDataURL('image/jpeg', 0.92), box = this.q('.nr-pcard');
+      box.innerHTML = `<div class="nr-post"><img src="${url}" alt="Открытка"><p class="dim">${this.ctx.me.touch ? 'Зажми картинку, чтобы сохранить в фото' : 'Можно сохранить на компьютер'}</p><div class="nr-row"><button class="nr-btn" id="nrSave">Сохранить</button><button class="nr-btn ghost" id="nrPx">Закрыть</button></div></div>`;
+      box.classList.add('on'); box.onclick = (e) => { if (e.target === box) { box.classList.remove('on'); box.innerHTML = ''; } };
+      $('#nrPx', box).onclick = () => { box.classList.remove('on'); box.innerHTML = ''; };
+      $('#nrSave', box).onclick = () => cv.toBlob(async (b) => {
+        const name = `neon-rain-${C.num}.jpg`, file = new File([b], name, { type: 'image/jpeg' });
+        try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Неоновый дождь' }); return; } } catch (e) { return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, 'image/jpeg', 0.92);
     }
 
     // ---------- Доска улик ----------
@@ -907,21 +1000,23 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const gap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
         cv.addEventListener('pointerdown', (this._rpd = (e) => {
           if (!this.isoOn()) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (touches.size === 2) { pinch = gap(); pd = null; } else if (touches.size === 1) pd = { x: e.clientX, y: e.clientY };
+          if (touches.size === 2) { pinch = gap(); pd = null; clearTimeout(this._lp); } else if (touches.size === 1) { pd = { x: e.clientX, y: e.clientY }; const p0 = pd; clearTimeout(this._lp); if (e.button === 0) this._lp = setTimeout(() => { if (pd === p0 && !this.S.dlg) { pd = null; this.sendPing(p0.x, p0.y); } }, 480); }
         }));
         // два пальца — приблизить/отдалить комнату
         cv.addEventListener('pointermove', (this._rpm = (e) => {
           if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (touches.size === 2 && pinch) { const g2 = gap(); this.room.zoomBy(g2 / pinch); pinch = g2; }
+          if (pd && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 12) clearTimeout(this._lp);
         }));
         cv.addEventListener('pointercancel', (this._rpc = (e) => { touches.delete(e.pointerId); pinch = 0; }));
         cv.addEventListener('pointerup', (this._rpu = (e) => {
-          touches.delete(e.pointerId); if (touches.size < 2) pinch = 0;
+          touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; clearTimeout(this._lp);
           const p = pd; pd = null; if (!p || !this.isoOn() || this.S.dlg || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
           const who = this.room.pickPlayer(e.clientX, e.clientY); if (who) { this.showPlayer(who); return; }
           const at = this.room.pick(e.clientX, e.clientY); if (!at) return;
           this.myWalk(at[0], at[1]); this.tapFx(e.clientX, e.clientY);
         }));
+        cv.addEventListener('contextmenu', (e) => { if (!this.isoOn() || this.S.dlg) return; e.preventDefault(); pd = null; this.sendPing(e.clientX, e.clientY); });
         cv.addEventListener('wheel', (this._rwh = (e) => { if (this.isoOn()) this.room.zoomBy(e.deltaY > 0 ? 0.92 : 1.08); }), { passive: true });
       } catch (e) { console.warn('комната', e); this.room = null; }
       this._resize = () => this.resize(); addEventListener('resize', this._resize); this.resize();

@@ -749,3 +749,30 @@
 .cm-pin.here i::after { inset: -16px; border-radius: 50%; border: 1px dashed var(--c); opacity: 0.7; }
 .cm-pin.locked i::before { display: none; }
 @keyframes cmRing { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }
+/* метка «смотри сюда» */
+.nr-ping { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; transition: opacity 0.6s; }
+.nr-ping.out { opacity: 0; }
+.nr-ping i { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--c); box-shadow: 0 0 22px var(--c), inset 0 0 14px var(--c); animation: nrPingR 1.3s ease-out infinite; }
+.nr-ping i + i { animation-delay: 0.65s; }
+.nr-ping::before { content: ''; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--c), 0 0 26px 6px var(--c); animation: nrPingIn 0.35s cubic-bezier(.3, 1.8, .5, 1); }
+.nr-ping b { position: absolute; left: 0; top: 34px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 8px; background: rgba(6, 6, 14, 0.85); border: 1px solid var(--c); font: 700 12px var(--nr-ui); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; text-shadow: 0 0 8px var(--c); }
+@keyframes nrPingR { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes nrPingIn { 0% { transform: scale(3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+/* финал: записки и открытка */
+.nr-notes { display: flex; flex-direction: column; gap: 12px; margin: 6px 0; }
+.nr-letter { position: relative; padding: 16px 20px 18px; border-radius: 6px; background: linear-gradient(180deg, #f6efe2, #e9dfcc); color: #2a2230; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 30px color-mix(in srgb, var(--c) 35%, transparent); transform: rotate(-1deg); animation: nrLetter 0.6s cubic-bezier(.3, 1.4, .5, 1); text-align: left; }
+.nr-letter::before { content: ''; position: absolute; left: 50%; top: -10px; width: 90px; height: 22px; margin-left: -45px; background: color-mix(in srgb, var(--c) 45%, rgba(255, 255, 255, 0.5)); transform: rotate(2deg); opacity: 0.8; }
+.nr-letter small { display: block; font: 700 12px var(--nr-ui); letter-spacing: 0.16em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 70%, #2a2230); margin-bottom: 6px; }
+.nr-letter p { margin: 0; min-height: 1.4em; font: italic 20px/1.45 Georgia, 'Times New Roman', serif; white-space: pre-wrap; }
+@keyframes nrLetter { 0% { transform: translateY(30px) rotate(4deg); opacity: 0; } 100% { transform: rotate(-1deg); opacity: 1; } }
+.nr-write { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.nr-write small { font-size: 14px; color: #a9a3c0; }
+.nr-write textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 76px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.45); color: #fff; font: italic 17px/1.4 Georgia, serif; }
+.nr-write textarea:focus { outline: none; border-color: #ff5ec8; box-shadow: 0 0 16px rgba(255, 94, 200, 0.35); }
+.nr-write .nr-btn { align-self: flex-start; }
+.nr-sent { margin: 0; font-size: 14px; color: #9dffea; }
+.nr-post { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
+.nr-post img { max-width: min(92vw, 480px); max-height: calc(100vh - 150px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 63, 168, 0.25); -webkit-touch-callout: default; user-select: auto; }
+canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.nr-pcard:has(.nr-post) { background: rgba(3, 3, 10, 0.94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.nr-cap.nr-final { overflow-x: hidden; } .nr-letter { margin: 4px 6px; }
