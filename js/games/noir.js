@@ -45,6 +45,9 @@
     leash: [74, 18, 'голос ровный', 'уверен в своей власти'], horror: [138, 88, 'кровь отлила от лица', 'зрачки расширены'], doubt: [90, 45, 'взгляд в сторону', 'пауза перед ответом'],
     relief: [82, 30, 'пульс падает', 'плечи расслабились'], crack: [118, 70, 'пульс растёт', 'левая рука дрожит'], delusion: [71, 15, 'признаков лжи нет', 'он верит в то, что говорит'], love: [84, 20, 'зрачки расширены', 'улыбка настоящая'] };
   const SCAN_BOT = { sadness: [0, 30, 'кулеры замедлены', 'оптика гаснет на 0,4 с'] };
+  const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj', missing: 'obj', time: 'obj', mark_left: 'obj',
+    echo: 'voice', stage: 'voice', kai_mark: 'voice', gleb_says: 'voice', mark_lie: 'voice', fight: 'voice', tape: 'voice',
+    lina_echo: 'mem', snow: 'mem', ad: 'doc', poster: 'doc', taxi: 'doc', card: 'doc', contract: 'doc', cam: 'doc', kai_debt: 'doc' };
   const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
   // шанс 2d6 + бонус ≥ dc; 12 — всегда успех, 2 — всегда провал
   const chance = (need) => { let ok = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const s = a + b; if (s === 12 || (s !== 2 && s >= need)) ok++; } return Math.round((ok / 36) * 100); };
@@ -311,6 +314,7 @@
       const D = this.C.dlg[Dl.npc], N = D[id]; if (!N) { S.dlg = null; return; }
       Dl.node = id;
       const em = (N.v || []).find((v) => v[0] === 'emp' && v[3]);
+      if (em) { S.EM = S.EM || { det: {}, emp: {} }; const who = Dl.npc === 'final' ? 'mark' : Dl.npc; S.EM.emp[`${who}:${em[3]}`] = 1; S.EM.det[`${who}:${em[3]}`] = 1; }
       Dl.log.push(em ? { s: N.s, t: N.t, sc: em[3] } : { s: N.s, t: N.t });
       if (N.tr) this.trustAdd(this.trustNpc(), N.tr);
       (N.v || []).forEach(([r, sk, t, e]) => Dl.log.push(e ? { s: 'v', r, sk, t, e } : { s: 'v', r, sk, t }));
@@ -390,7 +394,7 @@
       this.rainCv = this.q('.nr-rain');
       this.q('#nrMap').onclick = () => { SFX.play('click'); if (this.S.ph === 'map') { const L = this.C.locs[this.S.loc]; this.ask('go', { loc: L.parent || this.S.loc }); } else this.ask('map'); };
       this.q('#nrBoard').onclick = () => { SFX.play('click'); this.boardOpen = !this.boardOpen; this.renderBoard(); };
-      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('Подсказка', hnt ? hnt[1] : 'Вы на верном пути.'); };
+      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('Подсказка', hnt ? hnt[1] : 'Вы на верном пути.', true); SFX.play('magic'); };
       this.q('.nr-log').onclick = () => this.skipType();
       this.q('.nr-role').innerHTML = `Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>`;
     }
@@ -452,6 +456,8 @@
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
         }), paint);
         if (newLoc || paint) R.spawn();
+        // при входе все подписи видны 3,5 с, дальше — только рядом или при наведении
+        if (newLoc) { const hb = this.q('.nr-hots'); hb.classList.add('peek'); clearTimeout(this._peek); this._peek = setTimeout(() => hb.classList.remove('peek'), 3500); }
       }
       const box = this.q('.nr-hots');
       L.hot.forEach((H) => R.setVis(H.id, this.has(H.need)));
@@ -501,6 +507,8 @@
         for (const o of this.hotEls) {
           const [x0, y0] = R.hotXY(o.id); if (!o.w) { o.w = o.b.offsetWidth / 2 + 6; o.hh = o.b.offsetHeight + 2; } // метка не уходит за край экрана
           const off = x0 < -10 || x0 > W + 10 || y0 > innerHeight + 10 || y0 < 40; o.b.style.visibility = off ? 'hidden' : ''; if (off) continue; // точка за краем экрана
+          const RH = R.hots[o.id], me = R.P[this.role] && R.P[this.role].pos;
+          if (RH && me && RH.stand) o.b.classList.toggle('near', Math.hypot(RH.stand[0] - me.x, RH.stand[1] - me.y) < 2.4);
           const x = Math.max(o.w, Math.min(W - o.w, x0)); let y = Math.max(top, y0);
           // метки не налезают друг на друга: сдвигаем вверх
           for (let k = 0; k < 4; k++) { const hit = put.find((q) => Math.abs(q.x - x) < q.w + o.w - 8 && Math.abs(q.y - y) < o.hh); if (!hit) break; y = hit.y - o.hh; }
@@ -564,9 +572,9 @@
       $('#nrNoteX', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); };
       if (codeUI) $('#nrCode', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); this.ask('pzgo', { id: H.id }); };
     }
-    showText(title, text) {
+    showText(title, text, holo) {
       const box = this.q('.nr-note');
-      box.innerHTML = `<div class="nr-card"><div class="nr-k">${esc(title)}</div><p>${esc(this.fill(text))}</p><button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
+      box.innerHTML = `<div class="nr-card${holo ? ' holo' : ''}"><div class="nr-k">${esc(title)}</div><p>${esc(this.fill(text))}</p><button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
       box.classList.add('on'); this.note = null;
       $('#nrNoteX', box).onclick = () => { SFX.play('click'); box.classList.remove('on'); box.innerHTML = ''; };
     }
@@ -728,31 +736,57 @@
     }
 
     // ---------- Доска улик ----------
+    // ================= Доска: нейроинтерфейс (улики, выводы, заметки) =================
+    clueKind(id) { const c = this.C.clues[id]; return (c && c.k) || CLUE_KIND[id] || 'obj'; }
     renderBoard() {
       const box = this.q('.nr-board'), S = this.S, C = this.C;
       if (!this.boardOpen) { box.classList.remove('on'); box.innerHTML = ''; return; }
       box.classList.add('on');
-      const tab = this.tab || 'ded';
-      const clues = S.Co.map((id) => {
-        const c = C.clues[id], by = S.C[id], mine = by === this.role;
-        return `<div class="nr-clue ${by}"><div class="ic">${c.ic}</div><div><b>${esc(c.t)}</b><p>${mine ? esc(c.d) : `<i>Нашёл(ла) ${this.nm(by)} — спроси подробности</i>`}</p></div></div>`;
-      }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>';
-      const deds = C.deductions.map((D) => {
-        const st = S.D[D.id] || {}, ready = this.has(D.need), miss = D.need.filter((n) => !S.C[n]).length;
-        if (!ready) return `<div class="nr-ded locked"><b>${esc(D.q)}</b><p class="dim">🔒 Не хватает улик: ${miss}</p></div>`;
-        if (st.done) return `<div class="nr-ded done"><b>✓ ${esc(D.q)}</b><p>${esc(D.opts[D.ok])}</p><p class="dim">${esc(D.win)}</p></div>`;
-        return `<div class="nr-ded"><b>${esc(D.q)}</b><p class="dim">Улики: ${D.need.map((n) => C.clues[n].ic + ' ' + esc(C.clues[n].t)).join(' · ')}</p>
-          <div class="nr-dops">${D.opts.map((o, i) => `<button class="nr-dop${st[this.role] === i ? ' mine' : ''}${st[this.other] === i ? ' theirs' : ''}" data-d="${D.id}" data-i="${i}">${esc(o)}${st[this.other] === i ? `<small>${this.nm(this.other)}</small>` : ''}</button>`).join('')}</div>
-          ${st.msg === 'diff' ? '<p class="warn">Ваши ответы разные — договоритесь!</p>' : st.msg === 'wrong' ? '<p class="warn">Вы сошлись, но это неверно. Подумайте ещё.</p>' : ''}</div>`;
-      }).join('');
-      const notes = S.N[this.role].map((n) => `<div class="nr-clue ${this.role}"><div><b>${esc(n.t)}</b><p>${esc(this.fill(n.x))}</p></div></div>`).join('') || '<p class="dim">Здесь будут твои заметки об осмотренном.</p>';
-      box.innerHTML = `<div class="nr-bwrap"><div class="nr-bh"><b>Доска улик</b><div class="nr-tabs">
-          <button data-t="ded" class="${tab === 'ded' ? 'on' : ''}">Выводы</button><button data-t="clues" class="${tab === 'clues' ? 'on' : ''}">Улики ${S.Co.length}</button><button data-t="notes" class="${tab === 'notes' ? 'on' : ''}">Мои заметки</button></div>
-          <button class="nr-x" id="nrBX">Закрыть</button></div>
-        <div class="nr-bb">${tab === 'ded' ? deds : tab === 'clues' ? clues : notes}</div></div>`;
+      const tab = this.tab || 'clues', flt = this.flt || 'all', role = this.role;
+      const KD = { obj: ['Вещи', 'uk_tech', 'uk_iobj', '#5ee7ff'], voice: ['Голоса', 'uk_neuro', 'uk_ivoice', '#ff5ec8'], mem: ['Память', 'uk_mem', 'uk_imem', '#b48cff'], doc: ['Документы', 'uk_doc', 'uk_idoc', '#ffb35e'] };
+      const img = (k) => (ART.has(k) ? `url('${new URL(ART.url(k), location.href).href}')` : 'none');
+      const doneN = C.deductions.filter((D) => S.D[D.id] && S.D[D.id].done).length;
+      const openN = C.deductions.filter((D) => this.has(D.need) && !(S.D[D.id] && S.D[D.id].done)).length;
+      let body = '';
+      if (tab === 'clues') {
+        const ids = S.Co.filter((id) => flt === 'all' || this.clueKind(id) === flt);
+        body = `<div class="bd-chips"><button data-f="all" class="${flt === 'all' ? 'on' : ''}">Все <i>${S.Co.length}</i></button>${Object.entries(KD).map(([k, d]) => { const n = S.Co.filter((id) => this.clueKind(id) === k).length; return `<button data-f="${k}" class="${flt === k ? 'on' : ''}" style="--kc:${d[3]}"><span style="background-image:${img(d[2])}"></span>${d[0]} <i>${n}</i></button>`; }).join('')}</div>
+          <div class="bd-grid">${ids.map((id) => { const c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k];
+            return `<button class="bd-card ${k}" data-c="${id}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em" style="background-image:${img(d[2])}"></span><b>${esc(c.t)}</b><small>${by === role ? 'нашёл(ла) ты' : this.nm(by)}</small></button>`; }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>'}</div>`;
+      } else if (tab === 'ded') {
+        body = `<div class="bd-ded">${C.deductions.map((D, n) => {
+          const st = S.D[D.id] || {}, ready = this.has(D.need);
+          const chips = D.need.map((id) => { const have = !!S.C[id], k = this.clueKind(id); return `<span class="bd-chip${have ? ' on' : ''}" style="--kc:${KD[k][3]}"><i style="background-image:${img(KD[k][2])}"></i>${have ? esc(C.clues[id].t) : '???'}</span>`; }).join('');
+          const head = `<div class="bd-q"><em>${String(n + 1).padStart(2, '0')}</em><b>${esc(D.q)}</b></div><div class="bd-need">${chips}</div>`;
+          if (!ready) return `<div class="bd-d locked">${head}<p class="dim">Не хватает улик: ${D.need.filter((id) => !S.C[id]).length}</p></div>`;
+          if (st.done) return `<div class="bd-d done">${head}<div class="bd-ans">${esc(D.opts[D.ok])}</div><p class="dim">${esc(D.win)}</p></div>`;
+          return `<div class="bd-d open">${head}<div class="nr-dops">${D.opts.map((o, i) => `<button class="nr-dop${st[role] === i ? ' mine' : ''}${st[this.other] === i ? ' theirs' : ''}" data-d="${D.id}" data-i="${i}">${esc(o)}${st[this.other] === i ? `<small>${this.nm(this.other)}</small>` : ''}</button>`).join('')}</div>
+            ${st.msg === 'diff' ? '<p class="warn">Ваши ответы разные — договоритесь!</p>' : st.msg === 'wrong' ? '<p class="warn">Вы сошлись, но это неверно. Подумайте ещё.</p>' : ''}</div>`;
+        }).join('')}</div>`;
+      } else {
+        // заметки: у эмпата — карта услышанных эмоций, у детектива — журнал сканера
+        const seen = Object.keys((S.EM && S.EM[role]) || {});
+        const top = role === 'emp'
+          ? `<div class="bd-sec">Эмоциональная карта</div><div class="bd-emos">${seen.length ? seen.map((k) => { const [npc, e] = k.split(':'), E = EMO[e], P = C.people[npc] || {}; return E ? `<div class="bd-emo" style="--ec:${E[1]}">${ART.has('emo_' + e) ? `<img src="${ART.url('emo_' + e)}" alt="">` : '<i></i>'}<b>${E[0]}</b><small>${esc(P.n || '')}</small></div>` : ''; }).join('') : '<p class="dim">Говори с людьми — здесь соберутся чувства, которые ты услышала.</p>'}</div>`
+          : `<div class="bd-sec">Журнал сканера</div><div class="bd-scans">${seen.length ? seen.map((k) => { const [npc, e] = k.split(':'), Q = SCAN[e], P = C.people[npc] || {}; return Q ? `<div class="bd-scan" style="--sc:${Q[1] > 75 ? '#ff6b6b' : Q[1] > 45 ? '#ffb35e' : '#5ee7ff'}"><b>${esc(P.n || '')}</b><span>${npc === 'tulip' ? 'пульса нет' : `пульс ${Q[0]}`} · стресс ${Q[1]}%</span><em>${esc(Q[2])}</em><i><u style="width:${Q[1]}%"></u></i></div>` : ''; }).join('') : '<p class="dim">Говори с людьми — сканер запишет пульс и признаки лжи.</p>'}</div>`;
+        const notes = S.N[role].map((n) => `<div class="bd-note"><b>${esc(n.t)}</b><p>${esc(this.fill(n.x))}</p></div>`).join('') || '<p class="dim">Здесь будут твои заметки об осмотренном.</p>';
+        body = top + `<div class="bd-sec">Осмотрено</div>` + notes;
+      }
+      box.innerHTML = `<div class="bd ${role}"><div class="bd-h"><div class="bd-t"><small>НЕЙРОИНТЕРФЕЙС · ${role === 'det' ? 'СКАНЕР' : 'ЭМПАТИЯ'}</small><b>Дело №${C.num}</b></div><button class="bd-x" id="nrBX" aria-label="Закрыть"><i></i></button></div>
+        <div class="bd-tabs"><button data-t="clues" class="${tab === 'clues' ? 'on' : ''}">Улики<i>${S.Co.length}</i></button><button data-t="ded" class="${tab === 'ded' ? 'on' : ''}">Выводы<i>${doneN}/${C.deductions.length}</i>${openN ? '<u></u>' : ''}</button><button data-t="notes" class="${tab === 'notes' ? 'on' : ''}">Заметки</button></div>
+        <div class="bd-b">${body}</div><div class="bd-full"></div></div>`;
+      const B = $('.bd', box);
       $('#nrBX', box).onclick = () => { SFX.play('click'); this.boardOpen = false; this.renderBoard(); };
-      box.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { SFX.play('click'); this.tab = b.dataset.t; this.renderBoard(); }));
-      box.querySelectorAll('.nr-dop').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.ask('ded', { id: b.dataset.d, v: +b.dataset.i }); }));
+      box.querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { SFX.play('click'); this.tab = x.dataset.t; this.renderBoard(); }));
+      box.querySelectorAll('[data-f]').forEach((x) => (x.onclick = () => { SFX.play('click'); this.flt = x.dataset.f; this.renderBoard(); }));
+      box.querySelectorAll('.nr-dop').forEach((x) => (x.onclick = () => { SFX.play('pop'); this.ask('ded', { id: x.dataset.d, v: +x.dataset.i }); }));
+      // карточка улики крупно
+      box.querySelectorAll('[data-c]').forEach((x) => (x.onclick = () => {
+        SFX.play('card'); const id = x.dataset.c, c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k], F = $('.bd-full', B);
+        F.innerHTML = `<div class="bd-big ${k}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em" style="background-image:${img(d[2])}"></span><small>${d[0]}</small><b>${esc(c.t)}</b>
+          <p>${by === role ? esc(this.fill(c.d)) : `<i>Эту улику нашёл(ла) ${this.nm(by)}. Подробности — у напарника: спроси голосом.</i>`}</p><button class="nr-btn ghost">Закрыть</button></div>`;
+        F.classList.add('on'); F.onclick = (e) => { if (e.target === F || e.target.tagName === 'BUTTON') { F.classList.remove('on'); F.innerHTML = ''; } };
+      }));
     }
 
     // ================= 3D-город =================

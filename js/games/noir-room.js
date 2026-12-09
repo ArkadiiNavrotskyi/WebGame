@@ -37,7 +37,14 @@ window.NoirRoom = (() => {
         // нарисованная фигура из GPT (n_det / n_emp) — плоская, всегда лицом к камере, «живёт» покачиванием
         const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, color: '#f2eff6' })); m.frustumCulled = false;
         m.rotation.y = Math.PI / 4; m.scale.set(0.001, 0.001, 1); g.add(m); p.bill = m; p.bw = 0.7; p.bh = 1.8; p.flip = 1; p.fx = 1; p.ph = Math.random() * 6;
-        this.npcTex(role, RC[role], (tex) => { const im = tex.image; p.bw = p.bh * (im.width / im.height); m.material.map = tex; m.material.needsUpdate = true; p.ready = true; });
+        this.npcTex(role, RC[role], (tex) => { const im = tex.image; p.ar0 = im.width / im.height; p.bw = p.bh * p.ar0; p.idle = tex; m.material.map = tex; m.material.needsUpdate = true; p.ready = true; });
+        // кадры ходьбы (лист из GPT, 4 кадра, идёт вправо): wd0..3 у детектива, we0..3 у эмпата
+        const pre = role === 'det' ? 'wd' : 'we';
+        if ([0, 1, 2, 3].every((i) => this.o.hasArt(pre + i))) {
+          p.wf = []; let n = 0;
+          [0, 1, 2, 3].forEach((i) => new THREE.TextureLoader().load(this.o.artUrl(pre + i), (t) => { t.anisotropy = 4; p.wf[i] = { t, ar: t.image.width / t.image.height }; if (++n === 4) p.wfOk = true; }));
+        }
+        sh.scale.set(0.9, 0.6, 1); sh.material.opacity = 0.9;
       });
     }
     play(p, name) {
@@ -53,6 +60,7 @@ window.NoirRoom = (() => {
     }
     place(role, x, z, face) { const p = this.P[role]; p.pos.set(x, z); p.tgt = null; p.cb = null; if (face != null) p.face = p.rot = face; }
     walkTo(role, x, z, cb) {
+      if (this.P[role]) this.P[role].ringT = 1.2;
       const p = this.P[role];
       if (this.pt) { const c = this.clampPaint(x, z); if (!c) return null; [x, z] = c; } else { x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ); }
       p.tgt = new THREE.Vector2(x, z); p.cb = cb || null;
@@ -235,12 +243,20 @@ window.NoirRoom = (() => {
         const bob = walk ? Math.abs(Math.sin(ph)) * 0.07 : p.talkT > 0 ? Math.abs(Math.sin(ph)) * 0.025 : 0;
         const br = walk ? 0 : Math.sin(ph) * 0.012; // дыхание
         if (p.bill) {
-          const b = p.bill, w = p.bw * (1 - br * 0.5), hh = p.bh * (1 + br);
+          const b = p.bill;
+          // идёт — листаем кадры шагов, стоит — обычная фигура
+          if (p.wfOk) {
+            const fr = walk ? p.wf[Math.floor(ph / (Math.PI / 2)) % 4] : null, want = fr ? fr.t : p.idle;
+            if (b.material.map !== want) { b.material.map = want; b.material.needsUpdate = true; }
+            p.bw = p.bh * (fr ? fr.ar : p.ar0);
+          }
+          const w = p.bw * (1 - br * 0.5), hh = p.bh * (1 + br);
           b.scale.set(w * (Math.abs(p.fx) < 0.08 ? 0.08 : p.fx), hh, 1);
-          b.position.set(0, hh / 2 + bob, 0);
+          b.position.set(0, hh / 2 + (p.wfOk && walk ? bob * 0.3 : bob), 0);
           b.rotation.set(0, Math.PI / 4, walk ? Math.sin(ph) * 0.045 : p.talkT > 0 ? Math.sin(ph * 0.5) * 0.02 : 0, 'YXZ');
         }
-        p.ring.material.opacity = 0.35 + Math.sin(t * 3 + (role === 'det' ? 0 : 1.5)) * 0.15;
+        p.ringT = Math.max(0, (p.ringT || 0) - dt);
+        p.ring.material.opacity = p.ringT > 0 ? p.ringT * 0.5 : 0; p.ring.scale.setScalar(1 + (1 - Math.min(1, p.ringT)) * 0.3);
       }
       for (const id in this.hots) {
         const H = this.hots[id];
