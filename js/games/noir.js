@@ -463,7 +463,10 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const key = `${S.cs}:${S.loc}|${this.artReady ? 1 : 0}`;
       if (this._isoKey !== key) {
         const newLoc = !this._isoKey || this._isoKey.split('|')[0] !== `${S.cs}:${S.loc}`; this._isoKey = key;
-        const A = L.art, paint = A && ART.list && ART.list[A.img] ? { ...A, url: ART.url(A.img) } : null;
+        const A = L.art;
+        // тестовая комната из модулей: собирается один раз, потом как обычная нарисованная
+        if (A && A.kit && !A.built && !A.busy && NOIR.buildKit) { A.busy = 1; NOIR.buildKit(A.kit).then((K) => { A.built = { ...A, ...K, at: { ...K.at, ...(A.at || {}) }, st: { ...K.st, ...(A.st || {}) } }; A.busy = 0; this._isoKey = null; if (this.S) this.render(true); }).catch((e) => { A.busy = 0; console.warn('kit', e); }); }
+        const paint = A && A.kit ? A.built || null : A && ART.list && ART.list[A.img] ? { ...A, url: ART.url(A.img) } : null;
         R.setLoc(S.loc, L, L.hot.map((H) => {
           const npc = H.talk === 'final' ? this.C.finalNpc || 'mark' : H.talk, p = npc ? this.C.people[npc] : null;
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };

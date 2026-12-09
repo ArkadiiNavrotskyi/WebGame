@@ -391,14 +391,14 @@ window.NoirRoom = (() => {
         g.fillStyle = '#fff'; g.beginPath(); poly.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo']((x - bb[0]) * k, (y - bb[1]) * k)); g.closePath(); g.fill();
       });
       const bbox = (poly) => [Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))];
-      const quad = (poly, frag, extra, opts) => {
-        const bb = bbox(poly), u = { map: { value: null }, mask: { value: maskTex(poly, bb, 0.5) }, uRect: { value: new T.Vector4() }, uUV: { value: new T.Vector4(bb[0] / pt.IW, 1 - bb[3] / pt.IH, bb[2] / pt.IW, 1 - bb[1] / pt.IH) }, uZ: { value: 0 }, uT: { value: 0 }, uRes: { value: new T.Vector2(pt.IW, pt.IH) }, ...extra };
+      const quad = (poly, frag, extra, opts, mk) => {
+        const bb = mk ? mk.bb : bbox(poly), u = { map: { value: null }, mask: { value: mk ? new T.CanvasTexture(mk.mask) : maskTex(poly, bb, 0.5) }, uRect: { value: new T.Vector4() }, uUV: { value: new T.Vector4(bb[0] / pt.IW, 1 - bb[3] / pt.IH, bb[2] / pt.IW, 1 - bb[1] / pt.IH) }, uZ: { value: 0 }, uT: { value: 0 }, uRes: { value: new T.Vector2(pt.IW, pt.IH) }, ...extra };
         const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: frag, transparent: true, depthWrite: false, ...opts }));
         m.frustumCulled = false; fx.scene.add(m); return { m, u, bb };
       };
       const OCC = `uniform sampler2D map; uniform sampler2D mask; varying vec2 vUv; varying vec2 vM;
         void main() { float a = texture2D(mask, vM).r; if (a < 0.5) discard; gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
-      (P.occ || []).forEach((o) => { const q = quad(o.poly, OCC, {}, { depthTest: true, depthFunc: T.LessEqualDepth, transparent: false }); q.m.renderOrder = 1; q.base = this.img2w(o.base[0], o.base[1], true); fx.occ.push(q); });
+      (P.occ || []).forEach((o) => { const q = quad(o.poly, OCC, {}, { depthTest: true, depthFunc: T.LessEqualDepth, transparent: false }, o.mask ? o : null); q.m.renderOrder = 1; q.base = this.img2w(o.base[0], o.base[1], true); fx.occ.push(q); });
       // дождь по стеклу: струйки + капли, только там, где за стеклом светлый синий город
       const RAIN = `uniform sampler2D map; uniform sampler2D mask; uniform float uT; uniform vec2 uRes; varying vec2 vUv; varying vec2 vM;
         float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
