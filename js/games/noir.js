@@ -814,6 +814,7 @@
     // ================= Кадр =================
     frame(dt, t) {
       this.t = t; const S = this.S;
+      const now = performance.now(); if (!(now - (this._mt || 0) < 250)) { this._mt = now; if (!this.amb) this.startAmb(); this.musicTick(); }
       // печатная машинка в диалоге
       if (this.typing && this.typing.length) {
         const cur = this.typing[0]; cur.i += Math.max(1, Math.round(dt * 70)); cur.span.textContent = cur.text.slice(0, cur.i);
@@ -869,13 +870,52 @@
         const oscs = [55, 82.41, 110.3].map((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); return o; });
         const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 160; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
         this.amb = { out, nodes: [rain, lfo, ...oscs] };
+        // запись дождя (CC0, OpenGameArt): как загрузится — плавно заменяет синтезированный шум
+        fetch(`art/noir/audio/a_rain.mp3?v=${CONFIG.version}`).then((x) => x.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((b) => {
+          if (this.dead || !this.amb) return;
+          const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(out); src.start();
+          g.gain.setTargetAtTime(0.42, ac.currentTime, 1.2); rg.gain.setTargetAtTime(0, ac.currentTime, 1.2); this.amb.nodes.push(src);
+        }).catch(() => {});
       } catch (e) { this.amb = null; }
     }
 
+    // ================= Музыка: свой трек у каждой части, плавная смена =================
+    // треки CC0 с OpenGameArt: Moil (Ruskerdax), Drunken Saloon (iamoneabe), Space City, Jazz Saxophone (Pro Sensory)
+    trackFor(S) {
+      if (!S) return null;
+      if (S.ph === 'menu' || S.ph === 'ending' || S.ph === 'end') return 'm_sax';
+      if (S.ph === 'map') return 'm_city';
+      if (S.ph === 'scene') return S.loc === 'club' ? 'm_saloon' : S.loc === 'market' || S.loc === 'clinic' ? 'm_city' : 'm_moil';
+      return 'm_moil';
+    }
+    musicTick() {
+      const ac = SFX.ac; if (!ac) return;
+      if (!this.mus) {
+        try {
+          const bus = ac.createGain(); bus.gain.value = 0; bus.connect(SFX.master || ac.destination);
+          const mk = () => { const el = new Audio(); el.loop = true; el.preload = 'auto'; el.setAttribute('playsinline', ''); const g = ac.createGain(); g.gain.value = 0; ac.createMediaElementSource(el).connect(g); g.connect(bus); return { el, g }; };
+          this.mus = { bus, ch: [mk(), mk()], cur: 0, track: null, want: false };
+          // iPhone пускает звук только после касания: «разогреваем» оба плеера на первом нажатии
+          this._mu = () => { this.mus.ch.forEach((c, i) => { if (!c.el.src) return; const p = c.el.play(); if (p) p.catch(() => {}); if (i !== this.mus.cur) setTimeout(() => c.el.pause(), 60); }); };
+          addEventListener('pointerdown', this._mu);
+        } catch (e) { this.mus = { off: 1 }; }
+      }
+      const M = this.mus; if (M.off) return;
+      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : 0.6, ac.currentTime, 0.3);
+      if (this.amb) this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
+      const want = this.trackFor(this.S); if (!want || want === M.track) return;
+      M.track = want; const old = M.ch[M.cur]; M.cur = 1 - M.cur; const nw = M.ch[M.cur];
+      nw.el.src = `art/noir/audio/${want}.mp3?v=${CONFIG.version}`; nw.el.currentTime = 0; const p = nw.el.play(); if (p) p.catch(() => {});
+      nw.g.gain.cancelScheduledValues(ac.currentTime); nw.g.gain.setTargetAtTime(1, ac.currentTime, 0.9);
+      old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, 0.7);
+      clearTimeout(old.t); old.t = setTimeout(() => { if (this.mus && this.mus.ch[this.mus.cur] !== old) old.el.pause(); }, 4000);
+    }
     resync() { if (this.ctx.isHost && this.S) this.broadcast(); }
     destroy() {
       this.dead = true; clearInterval(this._iv);
       if (this.amb) { try { this.amb.out.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.2); this.amb.nodes.forEach((n) => n.stop(SFX.ac.currentTime + 1)); } catch (e) {} }
+      if (this.mus && !this.mus.off) { try { this.mus.bus.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.3); const ch = this.mus.ch; setTimeout(() => ch.forEach((c) => { c.el.pause(); c.el.removeAttribute('src'); }), 1200); } catch (e) {} }
+      if (this._mu) removeEventListener('pointerdown', this._mu);
       if (this._resize) removeEventListener('resize', this._resize);
       if (this._pm) { removeEventListener('pointermove', this._pm); removeEventListener('pointerup', this._pu); }
       const cv = this.ctx.canvas; cv.style.visibility = '';
