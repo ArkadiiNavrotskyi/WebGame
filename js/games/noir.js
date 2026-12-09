@@ -323,6 +323,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const S = this.S, Dl = S.dlg; if (!Dl) return;
       const D = this.C.dlg[Dl.npc], N = D[id]; if (!N) { S.dlg = null; return; }
       Dl.node = id;
+      // возврат к уже сказанному (кнопка «Дальше» ведёт обратно к началу разговора): фразу не повторяем — сразу оставшиеся вопросы
+      const seen = (Dl.seen = Dl.seen || {}); if (seen[id]) return; seen[id] = 1;
       const em = (N.v || []).find((v) => v[0] === 'emp' && v[3]);
       if (em) { S.EM = S.EM || { det: {}, emp: {} }; const who = Dl.npc === 'final' ? this.C.finalNpc || 'mark' : Dl.npc; S.EM.emp[`${who}:${em[3]}`] = 1; S.EM.det[`${who}:${em[3]}`] = 1; }
       Dl.log.push({ s: N.s, t: N.t, n: id, ...(em ? { sc: em[3] } : {}), ...(N.te ? { te: N.te } : {}) });
@@ -641,7 +643,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       for (; this.logN < Dl.log.length; this.logN++) {
         const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh));
         if (fresh && this.room && (e.s === 'det' || e.s === 'emp')) this.room.talk(e.s, 2.6);
-        if (fresh && e.n && e.t) this._dlgVo = `d_${Dl.npc}_${e.n}`;
+        const vk = `${Dl.k}:${this.logN}`; // каждая строка разговора звучит один раз, даже если окно перерисовали
+        if (fresh && e.n && e.t && !(this._voSaid = this._voSaid || new Set()).has(vk)) { this._voSaid.add(vk); this._dlgVo = `d_${Dl.npc}_${e.n}`; }
       }
       if (this._dlgVo) { this.voice(this._dlgVo); this._dlgVo = null; }
       const tn = this.trustNpc(), tv = this.trust(tn), tb = $('.nr-tr', box);
@@ -1177,6 +1180,27 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (S.ph === 'scene') return S.loc === 'club' ? 'm_saloon' : S.loc === 'market' || S.loc === 'clinic' ? 'm_city' : 'm_moil';
       return 'm_moil';
     }
+    // Тихий тёплый фон под голосом (синтез, без файлов). Вариант: Store nrPad — 0 нет, 1 тёплый аккорд, 2 низкий гул
+    padTick(on) {
+      const ac = SFX.ac, kind = Store.get('nrPad', 1); if (!ac) return;
+      if (!this.pad && on && kind) {
+        try {
+          const out = ac.createGain(); out.gain.value = 0; out.connect(SFX.master || ac.destination);
+          const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = kind === 1 ? 900 : 420; lp.Q.value = 0.4; lp.connect(out);
+          const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = kind === 1 ? 260 : 90; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+          // 1: Am9 ↔ Fmaj7, тёплые треугольники с лёгкой расстройкой; 2: ре-гул (D2 + A2 + D3), синусы с медленной «волной»
+          const CH = kind === 1 ? [[110, 164.8, 196, 246.9, 261.6], [87.3, 130.8, 164.8, 220, 261.6]] : [[73.4, 110, 146.8], [73.4, 110, 146.8]];
+          const oscs = [];
+          CH[0].forEach((fq, i) => [-5, 5].forEach((dt) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = kind === 1 ? 'triangle' : 'sine'; o.frequency.value = fq; o.detune.value = dt; g.gain.value = (kind === 1 ? 0.16 : 0.3) / (1 + i * 0.35); o.connect(g); g.connect(lp); o.start(); oscs.push({ o, i }); }));
+          this.pad = { out, oscs, nodes: [lfo, ...oscs.map((x) => x.o)], CH, k: 0, t: 0, kind };
+        } catch (e) { this.pad = null; }
+      }
+      const P = this.pad; if (!P) return;
+      const vol = on ? (P.kind === 1 ? 0.05 : 0.07) : 0;
+      P.out.gain.setTargetAtTime(vol, ac.currentTime, on ? 1.4 : 0.9);
+      // аккорд меняется раз в ~12 с, мягко
+      if (on && (P.t += 1) % 48 === 0) { P.k = 1 - P.k; P.oscs.forEach(({ o, i }) => o.frequency.setTargetAtTime(P.CH[P.k][i], ac.currentTime, 2.5)); }
+    }
     musicTick() {
       const ac = SFX.ac; if (!ac) return;
       if (!this.mus) {
@@ -1191,14 +1215,17 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       }
       const M = this.mus; if (M.off) return;
       const S = this.S || {}, talk = this.vo && this.vo.on && !this.vo.el.paused, scene = S.ph === 'scene';
-      let mv = { menu: 0.5, intro: 0.32, inter: 0.32, map: 0.45, scene: 0.34, ending: 0.45, end: 0.45 }[S.ph] || 0.4;
-      if (scene && S.dlg) mv *= 0.6; if (S.pz) mv *= 0.5; if (talk) mv *= 0.3;
-      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : mv, ac.currentTime, talk ? 0.15 : 0.6);
+      let mv = { menu: 0.25, lore: 0.25, intro: 0.32, inter: 0.32, map: 0.45, scene: 0.34, ending: 0.45, end: 0.45 }[S.ph] || 0.4;
+      if (scene && S.dlg) mv *= 0.6; if (S.pz) mv *= 0.5;
+      // пока звучит голос — музыка уходит совсем, остаётся дождь и (по выбору) тихий тёплый фон
+      if (talk) mv = 0;
+      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : mv, ac.currentTime, talk ? 0.35 : 0.9);
+      this.padTick(talk && !SFX.muted);
       if (this.amb) {
         this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
         // дождь: на улице слышнее, в помещении еле-еле за окном
         let rv = scene ? ({ market: 0.2, apt: 0.1, office: 0.07, club: 0.035, dress: 0.04, clinic: 0.035, studio: 0.05 }[S.loc] ?? 0.08) : S.ph === 'map' ? 0.16 : 0.08;
-        if (talk) rv *= 0.5;
+        if (talk) rv *= 0.8;
         if (this.amb.rain) this.amb.rain.gain.setTargetAtTime(rv, ac.currentTime, 0.8);
       }
       // в сценах трек играет один раз, потом тишина 40–90 с — только дождь и шаги
@@ -1237,6 +1264,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this.mus && !this.mus.off) { try { this.mus.bus.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.3); const ch = this.mus.ch; setTimeout(() => ch.forEach((c) => { c.el.pause(); c.el.removeAttribute('src'); }), 1200); } catch (e) {} }
       if (this._mu) removeEventListener('pointerdown', this._mu);
       if (this.vo) { this.vo.el.pause(); this.vo.el.removeAttribute('src'); }
+      if (this.pad) { try { this.pad.out.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.2); this.pad.nodes.forEach((n) => n.stop(SFX.ac.currentTime + 1)); } catch (e) {} this.pad = null; }
       if (this._resize) removeEventListener('resize', this._resize);
       if (this._pm) { removeEventListener('pointermove', this._pm); removeEventListener('pointerup', this._pu); }
       const cv = this.ctx.canvas; cv.style.visibility = '';
