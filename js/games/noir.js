@@ -1154,7 +1154,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       g.stroke();
     }
 
-    // ================= Звук: дождь и гул неона =================
+    // ================= Звук: дождь =================
     startAmb() {
       const ac = SFX.ac; if (!ac || this.amb) return;
       try {
@@ -1163,11 +1163,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const rain = ac.createBufferSource(); rain.buffer = buf; rain.loop = true;
         const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.4;
         const rg = ac.createGain(); rg.gain.value = 0.05; rain.connect(bp); bp.connect(rg); rg.connect(out); rain.start();
-        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 4;
-        const dg = ac.createGain(); dg.gain.value = 0.018; lp.connect(dg); dg.connect(out);
-        const oscs = [55, 82.41, 110.3].map((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); return o; });
-        const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 160; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-        this.amb = { out, nodes: [rain, lfo, ...oscs] };
+        this.amb = { out, nodes: [rain] }; // гул неона убран: пользователю режет слух — только дождь
         // запись дождя (CC0, OpenGameArt): как загрузится — плавно заменяет синтезированный шум
         fetch(`art/noir/audio/a_rain.mp3?v=${CONFIG.version}`).then((x) => x.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((b) => {
           if (this.dead || !this.amb) return;
@@ -1228,8 +1224,10 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         } catch (e) { this.mus = { off: 1 }; }
       }
       const M = this.mus; if (M.off) return;
-      const S = this.S || {}, talk = this.vo && this.vo.on && !this.vo.el.paused, scene = S.ph === 'scene';
-      let mv = { menu: 0.25, lore: 0.25, intro: 0.32, inter: 0.32, map: 0.45, scene: 0.34, ending: 0.45, end: 0.45 }[S.ph] || 0.4;
+      const S = this.S || {}, speaking = this.vo && this.vo.on && !this.vo.el.paused, scene = S.ph === 'scene';
+      // музыка возвращается только через 3 с тишины — чтобы не «накатывала» между фразами
+      if (speaking) this._talkT = performance.now(); const talk = speaking || performance.now() - (this._talkT || 0) < 3000;
+      let mv = { menu: 0.25, lore: 0, intro: 0.32, inter: 0.32, map: 0.45, scene: 0.34, ending: 0.45, end: 0.45 }[S.ph] || 0.4;
       if (scene && S.dlg) mv *= 0.6; if (S.pz) mv *= 0.5;
       // пока звучит голос — музыка уходит совсем, остаётся только дождь
       if (talk) mv = 0;
