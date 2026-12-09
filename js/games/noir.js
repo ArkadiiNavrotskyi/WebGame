@@ -383,6 +383,7 @@
         <img class="nr-bigp" alt="">
         <div class="nr-role"></div>
         <div class="nr-dlg"><button class="nr-grab" aria-label="Свернуть"><i></i></button><div class="nr-dp"><img alt=""><div><b></b><span></span><div class="nr-tr"><i><u></u></i><small></small></div></div></div><div class="nr-scroll"><div class="nr-log"></div><div class="nr-chk"></div><div class="nr-opts"></div><div class="nr-pad"></div></div></div>
+        <div class="nr-cmap"><div class="cm-in"><img alt=""><div class="cm-pins"></div></div></div>
         <div class="nr-mapui"><div class="nr-mapsel"></div><div class="nr-places"></div></div>
         <div class="nr-ov"></div>
         <div class="nr-note"></div>
@@ -684,9 +685,26 @@
         return `<button class="nr-place${op ? '' : ' locked'}${id === this.sel ? ' sel' : ''}" data-id="${id}" style="--c:${P.c}"><b>${op ? esc(P.n) : '???'}</b><span>${op ? (id === cur ? 'вы здесь' : esc(P.sub)) : 'ещё не известно'}</span></button>`;
       }).join('');
       this.q('.nr-places').querySelectorAll('.nr-place').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { SFX.play('fail'); return; } SFX.play('pop'); this.sel = b.dataset.id; this.renderMapUI(); }));
+      this.renderCMap(cur);
       const P = C.locs[this.sel];
       this.q('.nr-mapsel').innerHTML = `<b style="color:${P.c}">${esc(P.n)}</b><span>${esc(P.sub)}</span><button class="nr-btn" id="nrGo">Ехать →</button>`;
       $('#nrGo', this.q('.nr-mapsel')).onclick = () => { SFX.play('click'); this.ask('go', { loc: this.sel }); };
+    }
+
+    // нарисованная карта города: метки мест поверх картины, на узком экране листается пальцем
+    renderCMap(cur) {
+      const S = this.S, C = this.C, M = C.mapArt, on = !!(M && ART.has(M.img)); this.el.classList.toggle('cmap', on); if (!on) return;
+      const box = this.q('.nr-cmap'), inn = $('.cm-in', box), img = $('img', inn);
+      if (!img.src) img.src = ART.url(M.img);
+      const fit = () => { const W = box.clientWidth, H = box.clientHeight, ar = M.w / M.h, w = Math.max(W, H * ar), h = w / ar; inn.style.width = `${w}px`; inn.style.height = `${h}px`; inn.style.top = `${Math.min(0, (H - h) / 2)}px`; };
+      fit(); if (!this._cmapRs) { this._cmapRs = () => this.S && this.S.ph === 'map' && fit(); addEventListener('resize', this._cmapRs); }
+      $('.cm-pins', inn).innerHTML = C.map.map((id) => {
+        const P = C.locs[id], op = P.open(S.F), [x, y] = M.pins[id];
+        return `<button class="cm-pin${op ? '' : ' locked'}${id === this.sel ? ' sel' : ''}${id === cur ? ' here' : ''}" data-id="${id}" style="left:${(x / M.w) * 100}%;top:${(y / M.h) * 100}%;--c:${P.c}"><i></i><span><b>${op ? esc(P.n) : '???'}</b><small>${op ? (id === cur ? 'вы здесь' : esc(P.sub)) : 'ещё не известно'}</small></span></button>`;
+      }).join('');
+      inn.querySelectorAll('.cm-pin').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { SFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; } SFX.play('pop'); if (this.sel === b.dataset.id && b.dataset.id !== cur) { this.ask('go', { loc: this.sel }); return; } this.sel = b.dataset.id; this.renderMapUI(); }));
+      // на телефоне — прокрутить к выбранному месту
+      const k = this.sel + ':' + box.clientWidth; if (this._cmapK !== k) { this._cmapK = k; const [x] = M.pins[this.sel]; box.scrollLeft = (x / M.w) * inn.offsetWidth - box.clientWidth / 2; }
     }
 
     // ---------- Оверлеи: меню, вступление, финал ----------
@@ -957,7 +975,7 @@
       this.rainMesh.geometry.attributes.position.needsUpdate = true;
       this.rainMesh.position.set(O.x, 0, O.z);
       this.cars.forEach((c) => { const p = c.g.position; if (c.ax) { p.x += c.sp * dt; if (p.x > 64) p.x = -64; if (p.x < -64) p.x = 64; } else { p.z += c.sp * dt; if (p.z > 64) p.z = -64; if (p.z < -64) p.z = 64; } });
-      this.renderer.render(this.scene, this.cam);
+      if (!this.el.classList.contains('cmap')) this.renderer.render(this.scene, this.cam);
     }
     drawRain(dt, t) {
       const c = this.rainCv; if (!c || !c.width) return; const g = c.getContext('2d'), W = c.width, H = c.height;
