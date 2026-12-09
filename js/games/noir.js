@@ -653,7 +653,7 @@
       } else if (S.ph === 'end') {
         const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length;
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ДЕЛО №${C.num} ЗАКРЫТО</div><p>${esc(E.text[S.end.choice] || E.text.none)}</p>
-          <div class="nr-stats"><span>Улик: <b>${nc}/${all}</b></span><span>Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span></div>
+          <div class="nr-stats"><span>Улик: <b>${nc}/${all}</b></span><span>Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span><span>Дневник Лины: <b>${[1, 2, 3, 4, 5, 6].filter((i) => S.F[`pg${i}`]).length}/6</b></span></div>
           <p class="dim">${esc(E.after)}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
         SFX.play('win');
         $('#nrAgain', box).onclick = () => this.ask('menu');
