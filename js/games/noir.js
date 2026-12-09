@@ -767,7 +767,7 @@
 
     // ---------- Доска улик ----------
     // ================= Доска: нейроинтерфейс (улики, выводы, заметки) =================
-    clueIc(id) { const k = { obj: 'uk_iobj', voice: 'uk_ivoice', mem: 'uk_imem', doc: 'uk_idoc' }[this.clueKind(id)]; return ART.has(k) ? `<img class="nr-cic" src="${ART.url(k)}" alt="">` : ''; }
+    clueIc(id) { if (ART.has('c_' + id)) return `<img class="nr-cic it" src="${ART.url('c_' + id)}" alt="">`; const k = { obj: 'uk_iobj', voice: 'uk_ivoice', mem: 'uk_imem', doc: 'uk_idoc' }[this.clueKind(id)]; return ART.has(k) ? `<img class="nr-cic" src="${ART.url(k)}" alt="">` : ''; }
     clueKind(id) { const c = this.C.clues[id]; return (c && c.k) || CLUE_KIND[id] || 'obj'; }
     renderBoard() {
       const box = this.q('.nr-board'), S = this.S, C = this.C;
@@ -783,7 +783,7 @@
         const ids = S.Co.filter((id) => flt === 'all' || this.clueKind(id) === flt);
         body = `<div class="bd-chips"><button data-f="all" class="${flt === 'all' ? 'on' : ''}">Все <i>${S.Co.length}</i></button>${Object.entries(KD).map(([k, d]) => { const n = S.Co.filter((id) => this.clueKind(id) === k).length; return `<button data-f="${k}" class="${flt === k ? 'on' : ''}" style="--kc:${d[3]}"><span style="background-image:${img(d[2])}"></span>${d[0]} <i>${n}</i></button>`; }).join('')}</div>
           <div class="bd-grid">${ids.map((id) => { const c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k];
-            return `<button class="bd-card ${k}" data-c="${id}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em" style="background-image:${img(d[2])}"></span><b>${esc(c.t)}</b><small>${by === role ? 'нашёл(ла) ты' : this.nm(by)}</small></button>`; }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>'}</div>`;
+            return `<button class="bd-card ${k}" data-c="${id}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em${ART.has('c_' + id) ? ' it' : ''}" style="background-image:${ART.has('c_' + id) ? img('c_' + id) : img(d[2])}"></span><b>${esc(c.t)}</b><small>${by === role ? 'нашёл(ла) ты' : this.nm(by)}</small></button>`; }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>'}</div>`;
       } else if (tab === 'ded') {
         body = `<div class="bd-ded">${C.deductions.map((D, n) => {
           const st = S.D[D.id] || {}, ready = this.has(D.need);
@@ -814,7 +814,7 @@
       // карточка улики крупно
       box.querySelectorAll('[data-c]').forEach((x) => (x.onclick = () => {
         SFX.play('card'); const id = x.dataset.c, c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k], F = $('.bd-full', B);
-        F.innerHTML = `<div class="bd-big ${k}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em" style="background-image:${img(d[2])}"></span><small>${d[0]}</small><b>${esc(c.t)}</b>
+        F.innerHTML = `<div class="bd-big ${k}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em${ART.has('c_' + id) ? ' it' : ''}" style="background-image:${ART.has('c_' + id) ? img('c_' + id) : img(d[2])}"></span><small>${d[0]}</small><b>${esc(c.t)}</b>
           <p>${by === role ? esc(this.fill(c.d)) : `<i>Эту улику нашёл(ла) ${this.nm(by)}. Подробности — у напарника: спроси голосом.</i>`}</p><button class="nr-btn ghost">Закрыть</button></div>`;
         F.classList.add('on'); F.onclick = (e) => { if (e.target === F || e.target.tagName === 'BUTTON') { F.classList.remove('on'); F.innerHTML = ''; } };
       }));

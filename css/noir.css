@@ -681,3 +681,8 @@
 .cm-pin.here i::after { content: ''; position: absolute; inset: -10px; border: 1px solid var(--c); opacity: 0.6; }
 .cm-pin.locked { --c: #77738a; filter: saturate(0.2); opacity: 0.7; }
 .cm-pin.locked i { animation: none; }
+/* картинки предметов-улик */
+.bd-card .em.it { width: 72%; border-radius: 0; background-size: contain; background-position: center; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 12px color-mix(in srgb, var(--kc) 40%, transparent)); }
+.bd-card { padding-top: 14%; }
+.bd-big .em.it { width: 160px; height: 160px; border-radius: 0; background-size: contain; }
+.nr-cic.it { border-radius: 4px; width: 34px; height: 34px; object-fit: contain; }
