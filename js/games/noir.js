@@ -38,6 +38,13 @@
       case 'love': T(523, 0.9, { vol: 0.06, attack: 0.2 }); T(659, 0.9, { vol: 0.06, attack: 0.2, when: 0.15 }); T(784, 1, { vol: 0.05, attack: 0.2, when: 0.3 }); break;
     }
   };
+  // показания сканера к тем же состояниям: пульс, стресс %, два наблюдения
+  const SCAN = { fear: [124, 72, 'зрачки расширены', 'микродрожь пальцев'], panic: [148, 94, 'испарина', 'дыхание сбито'], grief: [96, 58, 'голос срывается', 'слёзы на подходе'],
+    guilt: [102, 64, 'взгляд уходит вниз', 'теребит рукав'], emptiness: [58, 4, 'зрачки не реагируют', 'мимика — ноль'], insight: [62, 10, 'фаза быстрого сна', 'в коре всплеск активности'],
+    hope: [76, 22, 'зрачки сузились', 'дыхание выровнялось'], sadness: [70, 35, 'плечи опущены', 'голос тише обычного'], lie: [131, 81, 'задержка ответа 0,8 с', 'вероятность лжи 87%'],
+    leash: [74, 18, 'голос ровный', 'уверен в своей власти'], horror: [138, 88, 'кровь отлила от лица', 'зрачки расширены'], doubt: [90, 45, 'взгляд в сторону', 'пауза перед ответом'],
+    relief: [82, 30, 'пульс падает', 'плечи расслабились'], crack: [118, 70, 'пульс растёт', 'левая рука дрожит'], delusion: [71, 15, 'признаков лжи нет', 'он верит в то, что говорит'], love: [84, 20, 'зрачки расширены', 'улыбка настоящая'] };
+  const SCAN_BOT = { sadness: [0, 30, 'кулеры замедлены', 'оптика гаснет на 0,4 с'] };
   const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
   // шанс 2d6 + бонус ≥ dc; 12 — всегда успех, 2 — всегда провал
   const chance = (need) => { let ok = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const s = a + b; if (s === 12 || (s !== 2 && s >= need)) ok++; } return Math.round((ok / 36) * 100); };
@@ -181,8 +188,16 @@
     }
     has(need) {
       if (!need) return true; const S = this.S;
-      return [].concat(need).every((n) => { const [k, v] = n.includes(':') ? n.split(':') : ['c', n]; return k === 'f' ? !!S.F[v] : k === 'd' ? !!(S.D[v] && S.D[v].done) : !!S.C[v]; });
+      return [].concat(need).every((n) => { const [k, v] = n.includes(':') ? n.split(':') : ['c', n]; if (k === 't') { const [, npc, op, x] = v.match(/^([a-z]+)([<>])([0-9]+)$/) || []; const t = this.trust(npc); return op === '>' ? t > +x : t < +x; }
+        return k === 'f' ? !!S.F[v] : k === 'd' ? !!(S.D[v] && S.D[v].done) : !!S.C[v]; });
     }
+    // ================= Доверие персонажей =================
+    trust(npc) { const S = this.S; S.T = S.T || {}; const P = this.C.people[npc]; return S.T[npc] != null ? S.T[npc] : (P && P.tr0) || 50; }
+    trustAdd(npc, d) {
+      if (!d || !this.C.people[npc]) return; const S = this.S, was = this.trust(npc), now = Math.max(0, Math.min(100, was + d)); if (now === was) return;
+      S.T[npc] = now; if (S.dlg) S.dlg.log.push({ s: 'tr', n: npc, d: now - was });
+    }
+    trustNpc() { const Dl = this.S.dlg; return Dl ? (Dl.npc === 'final' ? 'mark' : Dl.npc) : null; }
     addClue(id, by) {
       const S = this.S; if (!id || S.C[id] || !this.C.clues[id]) return;
       S.C[id] = by; S.Co.unshift(id); this.ev({ k: 'clue', id, by });
@@ -235,6 +250,8 @@
           const tot = d1 + d2 + sk + K.sup, ok = d1 + d2 === 12 || (d1 + d2 !== 2 && tot >= K.dc);
           K.res = { d1, d2, sk, tot, ok }; S.st.rolls++; if (ok) S.st.ok++;
           S.dlg.log.push({ s: 'chk', r: K.r, sk: K.sk, dc: K.dc, ok, tot });
+          const TRK = { 'НАПОР': [-5, -15], 'ЭМПАТИЯ': [12, -5], 'ОБАЯНИЕ': [12, -5], 'ИНТУИЦИЯ': [5, 0], 'ЛОГИКА': [0, -5], 'ВОСПРИЯТИЕ': [0, -5] }[K.sk] || [0, 0];
+          this.trustAdd(this.trustNpc(), ok ? TRK[0] : TRK[1]);
           const id = K.id; setTimeout(() => { const S2 = this.S; if (!S2.chk || S2.chk.id !== id) return; S2.chk = null; this.enter(ok ? K.ok : K.no, K.r); this.broadcast(); }, 2600);
           break;
         }
@@ -293,7 +310,9 @@
       const S = this.S, Dl = S.dlg; if (!Dl) return;
       const D = this.C.dlg[Dl.npc], N = D[id]; if (!N) { S.dlg = null; return; }
       Dl.node = id;
-      Dl.log.push({ s: N.s, t: N.t });
+      const em = (N.v || []).find((v) => v[0] === 'emp' && v[3]);
+      Dl.log.push(em ? { s: N.s, t: N.t, sc: em[3] } : { s: N.s, t: N.t });
+      if (N.tr) this.trustAdd(this.trustNpc(), N.tr);
       (N.v || []).forEach(([r, sk, t, e]) => Dl.log.push(e ? { s: 'v', r, sk, t, e } : { s: 'v', r, sk, t }));
       if (N.clue) this.addClue(N.clue, by || (N.v && N.v[0] ? N.v[0][0] : this.role));
       if (N.set) [].concat(N.set).forEach((f) => (S.F[f] = 1));
@@ -308,6 +327,7 @@
       const o = this.optsOf(Dl.npc, Dl.node).find((x) => x.i === i); if (!o) return;
       if (o.r && o.r !== r) return;
       if (!o.cont) { S.U[`${Dl.npc}.${Dl.node}.${i}`] = 1; Dl.log.push({ s: r, t: o.t }); }
+      if (o.tr) this.trustAdd(this.trustNpc(), o.tr);
       if (o.clue) this.addClue(o.clue, r);
       if (o.set) [].concat(o.set).forEach((f) => (S.F[f] = 1));
       if (o.ck) { S.chk = { id: Math.random(), r: o.r || r, sk: o.ck[0], dc: o.ck[1], sup: 0, ok: o.ok, no: o.no }; }
@@ -357,7 +377,7 @@
         </div>
         <img class="nr-bigp" alt="">
         <div class="nr-role"></div>
-        <div class="nr-dlg"><button class="nr-grab" aria-label="Свернуть"><i></i></button><div class="nr-dp"><img alt=""><div><b></b><span></span></div></div><div class="nr-scroll"><div class="nr-log"></div><div class="nr-chk"></div><div class="nr-opts"></div><div class="nr-pad"></div></div></div>
+        <div class="nr-dlg"><button class="nr-grab" aria-label="Свернуть"><i></i></button><div class="nr-dp"><img alt=""><div><b></b><span></span><div class="nr-tr"><i><u></u></i><small></small></div></div></div><div class="nr-scroll"><div class="nr-log"></div><div class="nr-chk"></div><div class="nr-opts"></div><div class="nr-pad"></div></div></div>
         <div class="nr-mapui"><div class="nr-mapsel"></div><div class="nr-places"></div></div>
         <div class="nr-ov"></div>
         <div class="nr-note"></div>
@@ -567,6 +587,9 @@
         const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh));
         if (fresh && this.room && (e.s === 'det' || e.s === 'emp')) this.room.talk(e.s, 2.6);
       }
+      const tn = this.trustNpc(), tv = this.trust(tn), tb = $('.nr-tr', box);
+      tb.style.setProperty('--tv', tv + '%'); tb.style.setProperty('--tc', tv < 25 ? '#ff6b6b' : tv < 45 ? '#ffb35e' : tv < 65 ? '#d8d2e6' : '#7dffb5');
+      $('small', tb).textContent = `Доверие: ${tv < 25 ? 'враждебен' : tv < 45 ? 'насторожен' : tv < 65 ? 'нейтрален' : tv < 85 ? 'доверяет' : 'откровенен'}`;
       this.renderChk(); this.renderOpts(); this.dlgDown(true);
     }
     // лента диалога прокручивается вниз, пока игрок сам не листнул вверх
@@ -582,12 +605,23 @@
         const d = h(`<div class="nr-l vo${E ? ' emo' : ''}" style="--sk:${SKC[e.sk] || '#fff'}${E ? `;--ec:${E[1]}` : ''}">${E ? `<figure class="nr-emo">${ART.has('emo_' + e.e) ? `<img src="${ART.url('emo_' + e.e)}" alt="">` : '<i></i>'}<figcaption>${E[0]}</figcaption></figure>` : ''}<div><b>${esc(e.sk)}</b> — <span></span></div></div>`);
         this.type($('span', d), this.fill(e.t), anim); if (E && anim) setTimeout(() => emoSnd(e.e), 150); return d;
       }
+      if (e.s === 'tr') { const p = P[e.n] || {}; return h(`<div class="nr-l trl ${e.d > 0 ? 'up' : 'dn'}"><i>${e.d > 0 ? '+' : '−'}${Math.abs(e.d)}</i> ${esc(p.n || '')} ${e.d > 0 ? 'доверяет вам больше' : 'доверяет вам меньше'}</div>`); }
       if (e.s === 'chk') return h(`<div class="nr-l ck ${e.ok ? 'ok' : 'no'}"><b style="color:${SKC[e.sk] || '#fff'}">${esc(e.sk)}</b> <em>[${DIFF(e.dc)}: ${e.ok ? 'Успех' : 'Провал'}]</em> <small>${e.tot} против ${e.dc}</small></div>`);
       if (e.s === 'det' || e.s === 'emp') return h(`<div class="nr-l me"><b style="color:${ROLE[e.s].c}">${this.nm(e.s).toUpperCase()}</b> — ${esc(this.fill(e.t))}</div>`);
       const p = P[e.s] || P.n;
       const d = h(`<div class="nr-l"><b style="color:${p.c}">${esc(p.n).toUpperCase()}</b>${p.n ? ' — ' : ''}<span></span></div>`);
       this.type($('span', d), this.fill(e.t), anim);
+      if (e.sc && SCAN[e.sc]) d.appendChild(this.scanBox(e.s, e.sc, anim));
       return d;
+    }
+    // сканер детектива: видит только детектив; эмпату — намёк спросить напарника
+    scanBox(npc, k, anim) {
+      if (this.role !== 'det') return h(`<div class="nr-scan other">${esc(this.nm('det'))}: сканер что-то зафиксировал — спроси.</div>`);
+      const [bpm, st, a, b] = npc === 'tulip' && SCAN_BOT[k] ? SCAN_BOT[k] : SCAN[k];
+      const dur = bpm ? (60 / bpm) * 2 : 3, col = st > 75 ? '#ff6b6b' : st > 45 ? '#ffb35e' : '#5ee7ff';
+      if (anim) setTimeout(() => { if (bpm) for (let i = 0; i < 3; i++) SFX.tone(1760, 0.05, { type: 'square', vol: 0.035, when: i * (60 / bpm) }); else SFX.tone(220, 0.3, { type: 'sawtooth', vol: 0.03 }); }, 300);
+      return h(`<div class="nr-scan" style="--sc:${col};--dur:${dur}s"><svg viewBox="0 0 120 28" preserveAspectRatio="none"><polyline points="0,16 18,16 24,16 28,6 32,24 36,12 40,16 58,16 64,16 68,6 72,24 76,12 80,16 98,16 104,16 108,6 112,24 116,12 120,16"/></svg>
+        <div class="sx"><b>${bpm ? `ПУЛЬС ${bpm}` : 'ПУЛЬС —'}</b><span>стресс ${st}%</span><i><u style="width:${st}%"></u></i></div><em>${esc(a)} · ${esc(b)}</em></div>`);
     }
     type(span, text, anim) {
       if (!anim) { span.textContent = text; return; }
