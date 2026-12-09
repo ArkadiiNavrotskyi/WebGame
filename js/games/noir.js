@@ -774,6 +774,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           <p>Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
           <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить</button>' : ''}</div>
           ${this.caseNav()}
+          <p class="dim nr-credit">Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0</p>
           <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
         $('#nrStart', box).onclick = () => { NSFX.play('thunder'); this.ask('start'); };
         if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { NSFX.play('click'); this.ask('cont'); };
@@ -1171,14 +1172,21 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     }
 
     // ================= Музыка: свой трек у каждой части, плавная смена =================
-    // треки CC0 с OpenGameArt: Moil (Ruskerdax), Drunken Saloon (iamoneabe), Space City, Jazz Saxophone (Pro Sensory)
+    // нуар-джаз Kevin MacLeod (incompetech.com, CC BY 4.0). Спокойное — по локациям, напряжённое — в саспенс-моменты
     trackFor(S) {
       if (!S) return null;
-      if (S.ph === 'menu' || S.ph === 'ending' || S.ph === 'end') return 'm_sax';
-      if (S.ph === 'map') return 'm_city';
-      if (S.ph === 'scene' && this.C.locs[S.loc] && this.C.locs[S.loc].music) return this.C.locs[S.loc].music;
-      if (S.ph === 'scene') return S.loc === 'club' ? 'm_saloon' : S.loc === 'market' || S.loc === 'clinic' ? 'm_city' : 'm_moil';
-      return 'm_moil';
+      if (S.ph === 'menu' || S.ph === 'end') return 'm_docks_sax';
+      if (S.ph === 'ending') return 'm_dames'; // тайное голосование — напряжение
+      if (S.ph === 'lore' || S.ph === 'intro' || S.ph === 'inter') return 'm_docks_piano';
+      if (S.ph === 'map') return 'm_hardboiled';
+      if (S.ph === 'scene') {
+        // саспенс: финальный разговор / обвинение — «Dances and Dames», загадка — одинокий контрабас
+        const Dl = S.dlg; if (Dl && (Dl.npc === 'final' || /^f\d/.test(Dl.node || ''))) return 'm_dames';
+        if (S.pz) return 'm_basswalk';
+        const L = this.C.locs[S.loc]; if (L && L.music) return L.music;
+        return { apt: 'm_coolvibes', club: 'm_venice', dress: 'm_roulette', office: 'm_mystery', clinic: 'm_acidjazz', market: 'm_study', precinct: 'm_docks_piano', studio: 'm_rhodes' }[S.loc] || 'm_coolvibes';
+      }
+      return 'm_docks_piano';
     }
     // Тихий мягкий фон под голосом (синтез, без файлов): тёплый аккорд Am9 ↔ Fmaj7 на синусах
     padTick(on) {
@@ -1230,14 +1238,15 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       }
       // в сценах трек играет один раз, потом тишина 40–90 с — только дождь и шаги
       const cur = M.ch[M.cur];
-      cur.el.loop = !scene;
+      const tense = /^m_(dames|basswalk)$/.test(M.track || ''); // саспенс — по кругу, без пауз
+      cur.el.loop = !scene || tense;
       if (M.track && cur.el.ended && !M.gap) M.gap = performance.now() + 40000 + Math.random() * 50000;
       if (M.gap && performance.now() > M.gap) { M.gap = 0; cur.el.currentTime = 0; cur.g.gain.setValueAtTime(0, ac.currentTime); cur.g.gain.setTargetAtTime(1, ac.currentTime, 2); const q = cur.el.play(); if (q) q.catch(() => {}); }
       if (this.vo && this.vo.on && SFX.muted) this.hush();
       if (this.vo && this.vo.on && this.S && this.S.ph === 'scene' && /^(intro|ch)/.test(this.vo.id || '')) this.hush();
       const want = this.trackFor(this.S); if (!want || want === M.track) return;
       M.track = want; const old = M.ch[M.cur]; M.cur = 1 - M.cur; const nw = M.ch[M.cur];
-      M.gap = 0; nw.el.loop = this.S.ph !== 'scene';
+      M.gap = 0; nw.el.loop = this.S.ph !== 'scene' || /^m_(dames|basswalk)$/.test(want);
       nw.el.src = `art/noir/audio/${want}.mp3?v=${CONFIG.version}`; nw.el.currentTime = 0; const p = nw.el.play(); if (p) p.catch(() => {});
       nw.g.gain.cancelScheduledValues(ac.currentTime); nw.g.gain.setTargetAtTime(1, ac.currentTime, 0.9);
       old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, 0.7);

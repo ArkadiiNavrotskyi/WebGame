@@ -46,7 +46,7 @@
     map: ['studio'],
     locs: {
       studio: {
-        n: '«Сорель Рекордс»', sub: 'студия, 61 этаж', bg: 'loc_studio', pos: [0, 0], c: '#7fe8ff', sign: 'СОРЕЛЬ', music: 'm_saloon',
+        n: '«Сорель Рекордс»', sub: 'студия, 61 этаж', bg: 'loc_studio', pos: [0, 0], c: '#7fe8ff', sign: 'СОРЕЛЬ', music: 'm_rhodes',
         open: () => true,
         art: { img: 'loc_studio', B: [980, 400], R: [2050, 660], F: [900, 1260], L: [-30, 650], ppm: 112, hide: ['lina2'],
           spawn: { det: [470, 820], emp: [560, 860] },

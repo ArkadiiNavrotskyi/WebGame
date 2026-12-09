@@ -15,7 +15,7 @@
     ending: { bg: 'loc_apt', q: '', opts: [], text: { none: '' }, after: '' },
     locs: {
       test: {
-        n: 'Тест: квартира 2.5D', sub: 'комната из модулей', bg: 'loc_apt', pos: [0, 0], c: '#9fb8ff', sign: 'ТЕСТ', music: 'm_moil',
+        n: 'Тест: квартира 2.5D', sub: 'комната из модулей', bg: 'loc_apt', pos: [0, 0], c: '#9fb8ff', sign: 'ТЕСТ', music: 'm_coolvibes',
         open: () => true,
         art: { kit: {
           base: 'art/noir/kit/', floor: 'floor_big.jpg', wallL: 'wall_l.png', wallR: 'wall_r.png',

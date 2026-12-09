@@ -851,3 +851,4 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
   .nr-opt em { font-size: 12px; } .nr-opt small { font-size: 11px; margin-top: 1px; }
   .nr-l { font-size: 15.5px; line-height: 1.4; }
 }
+.nr-credit { font-size: 11px; opacity: 0.55; margin-top: 10px; letter-spacing: 0.02em; }
