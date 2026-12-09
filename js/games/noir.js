@@ -755,7 +755,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         box.querySelectorAll('[data-lore]').forEach((b) => (b.onclick = () => { NSFX.play('click'); this.ask('lore'); }));
       } else if (S.ph === 'lore') {
         const L = NOIR.lore.slides, i = Math.min(S.lo || 0, L.length - 1), sl = L[i], last = i === L.length - 1, img = ART.has(sl.img) ? sl.img : sl.fb;
-        box.innerHTML = `<div class="nr-slide nr-lore"><img src="${ART.url(img)}" alt=""><div class="nr-cap">${sl.part ? `<div class="nr-chap"><small>${esc(sl.part[0])}</small><b>${esc(sl.part[1])}</b></div>` : ''}<p></p>
+        box.innerHTML = `<div class="nr-slide nr-lore"><img src="${ART.url(img)}" alt="" style="--p:${sl.pos != null ? sl.pos : 50}%"><div class="nr-cap">${sl.part ? `<div class="nr-chap"><small>${esc(sl.part[0])}</small><b>${esc(sl.part[1])}</b></div>` : ''}<p></p>
           <div class="nr-row lore-f"><button class="nr-btn" id="nrNext">${last ? (S.loNext === 'intro' ? 'К делу' : 'В меню') : 'Дальше'}</button><button class="nr-btn ghost" id="nrSkip">Пропустить</button><span class="lore-n">${i + 1} / ${L.length}</span></div></div></div>`;
         const p = $('p', box), full = this.fill(sl.text); let k = 0;
         clearInterval(this._iv); this._iv = setInterval(() => { k += 2; p.textContent = full.slice(0, k); if (k >= full.length) clearInterval(this._iv); }, 24);
@@ -763,6 +763,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         $('#nrNext', box).onclick = () => { NSFX.play('click'); this.ask('loreN', { i }); };
         $('#nrSkip', box).onclick = () => { NSFX.play('click'); this.ask('loreX'); };
         if (last) Store.set('nrLoreSeen', 1);
+        const nx = L[i + 1]; if (nx) new Image().src = ART.url(ART.has(nx.img) ? nx.img : nx.fb); // следующий слайд — заранее, без мигания
       } else if (S.ph === 'intro') {
         const [img, text] = C.intro[S.intro];
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? esc(C.introGo || 'Войти в квартиру') : 'Дальше'}</button></div></div>`;
@@ -948,7 +949,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this.dead) return;
       const T = THREE, touch = this.ctx.me.touch, cv = this.ctx.canvas;
       const r = (this.renderer = new T.WebGLRenderer({ canvas: cv, antialias: !touch }));
-      this.dpr = Math.min(devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr); this.perf = { n: 0, sum: 0 };
+      // телефон: фон — картинка 1536 px, выше 1.5 рендерить нет смысла, а iPhone 12 так держит 60 fps
+      this.dpr = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2); r.setPixelRatio(this.dpr); this.perf = { n: 0, sum: 0 };
       const sc = (this.scene = new T.Scene()); sc.background = new T.Color('#04050c'); sc.fog = new T.FogExp2('#0a0d1c', 0.021);
       this.cam = new T.PerspectiveCamera(48, 1, 0.1, 400);
       sc.add(new T.HemisphereLight('#5a6ab8', '#0a0814', 0.55));
@@ -1082,9 +1084,9 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const cv = this.ctx.canvas, map = S.ph === 'map' && this.ready3 && !this.el.classList.contains('cmap'), iso = this.isoOn();
       cv.style.visibility = map || iso ? 'visible' : 'hidden';
       // качество под телефон: начинаем с чёткой картинки (2×), если кадр тяжёлый — плавно снижаем
-      if ((map || iso) && this.renderer && this.dpr > 1.25 && dt < 0.1) {
+      if ((map || iso) && this.renderer && this.dpr > 1 && dt < 0.1) {
         const P = this.perf; P.n++; P.sum += dt;
-        if (P.n >= 120) { const fps = P.n / P.sum; P.n = 0; P.sum = 0; if (fps < 40) { this.dpr = Math.max(1.25, this.dpr - 0.375); this.renderer.setPixelRatio(this.dpr); this.resize(); } }
+        if (P.n >= 120) { const fps = P.n / P.sum; P.n = 0; P.sum = 0; if (fps < 40) { this.dpr = Math.max(1, this.dpr - 0.25); this.renderer.setPixelRatio(this.dpr); this.resize(); } }
       }
       if (map) this.draw3d(dt, t);
       else if (S.ph === 'scene') { if (iso) this.drawIso(dt, t); this.drawRain(dt, t); }

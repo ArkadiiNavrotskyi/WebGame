@@ -796,3 +796,15 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
 .nr-chap-b.lore { border-color: rgba(255, 179, 94, .4); }
 .nr-chap-b.lore small { color: #ffb35e; }
 @media (max-width: 560px) { .nr-lore .nr-cap p { font-size: 15px; line-height: 1.5; min-height: 9em; } .nr-lore .nr-cap { max-height: 78vh; } }
+
+/* ---------- Телефоны (iPhone 12 и т. п.): размытие фона поверх живой 3D-сцены пересчитывается
+   каждый кадр и съедает FPS. Убираем его, а подложки делаем плотнее, чтобы текст читался так же. ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .nr *, .nr *::before, .nr *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .nr-card, .nr-bwrap { background: linear-gradient(180deg, rgba(20, 18, 34, 0.93), rgba(8, 8, 16, 0.96)); }
+  .nr.iso .nr-hot span { background-color: rgba(6, 7, 14, 0.72); }
+  .nr-chap-b { background: rgba(10, 12, 24, 0.86); }
+  .nr-board { background: rgba(2, 3, 8, 0.9); }
+}
+/* пролог на узком экране: картинка 3:2 обрезается — держим в кадре главное (pos у слайда) */
+@media (max-aspect-ratio: 1/1) { .nr-lore img { object-position: var(--p, 50%) 50%; } }
