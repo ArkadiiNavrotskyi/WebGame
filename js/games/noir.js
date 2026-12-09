@@ -325,7 +325,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       Dl.node = id;
       const em = (N.v || []).find((v) => v[0] === 'emp' && v[3]);
       if (em) { S.EM = S.EM || { det: {}, emp: {} }; const who = Dl.npc === 'final' ? this.C.finalNpc || 'mark' : Dl.npc; S.EM.emp[`${who}:${em[3]}`] = 1; S.EM.det[`${who}:${em[3]}`] = 1; }
-      Dl.log.push({ s: N.s, t: N.t, ...(em ? { sc: em[3] } : {}), ...(N.te ? { te: N.te } : {}) });
+      Dl.log.push({ s: N.s, t: N.t, n: id, ...(em ? { sc: em[3] } : {}), ...(N.te ? { te: N.te } : {}) });
       if (N.tr) this.trustAdd(this.trustNpc(), N.tr);
       (N.v || []).forEach(([r, sk, t, e]) => Dl.log.push(e ? { s: 'v', r, sk, t, e } : { s: 'v', r, sk, t }));
       if (N.clue) this.addClue(N.clue, by || (N.v && N.v[0] ? N.v[0][0] : this.role));
@@ -363,7 +363,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         }
         case 'insp': {
           const H = this.C.locs[e.loc].hot.find((x) => x.id === e.id);
-          if (me) { NSFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); if (H.id === 'diary') this.voice(`diary_${H.set}`); else if (H.vo) this.voice(H.vo); }
+          if (me) { NSFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); this.voice(H.vo ? H.vo : H.id === 'diary' ? `diary_${H.set}` : `h_${e.loc}_${H.id}${H.txt && typeof H.txt === 'object' ? `_${this.role}` : ''}`); }
           else this.toast(`${this.nm(e.r)} осматривает: «${esc(H.t)}»`);
           break;
         }
@@ -641,7 +641,9 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       for (; this.logN < Dl.log.length; this.logN++) {
         const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh));
         if (fresh && this.room && (e.s === 'det' || e.s === 'emp')) this.room.talk(e.s, 2.6);
+        if (fresh && e.n && e.t) this._dlgVo = `d_${Dl.npc}_${e.n}`;
       }
+      if (this._dlgVo) { this.voice(this._dlgVo); this._dlgVo = null; }
       const tn = this.trustNpc(), tv = this.trust(tn), tb = $('.nr-tr', box);
       tb.style.setProperty('--tv', tv + '%'); tb.style.setProperty('--tc', tv < 25 ? '#ff6b6b' : tv < 45 ? '#ffb35e' : tv < 65 ? '#d8d2e6' : '#7dffb5');
       $('small', tb).textContent = `Доверие: ${tv < 25 ? 'враждебен' : tv < 45 ? 'насторожен' : tv < 65 ? 'нейтрален' : tv < 85 ? 'доверяет' : 'откровенен'}`;
@@ -650,6 +652,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     // лента диалога прокручивается вниз, пока игрок сам не листнул вверх
     dlgDown(force) {
       const sc = this.q('.nr-scroll'); if (!sc) return;
+      // низкий экран (телефон лёжа): новая реплика собеседника — вверху, варианты ответа — под ней
+      if (force && innerHeight < 520) {
+        const ls = [...sc.querySelectorAll('.nr-log > .nr-l:not(.me):not(.trl):not(.ck):not(.vo)')], last = ls[ls.length - 1];
+        if (last) { sc.scrollTop += last.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6; return; }
+      }
+      if (!force && innerHeight < 520) return; // пока печатается — не уводим реплику вниз
       if (force || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140) sc.scrollTop = sc.scrollHeight;
     }
     logLine(e, anim) {
@@ -778,6 +786,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         $('#nrNext', box).onclick = () => { NSFX.play('click'); this.ask('loreN', { i }); };
         $('#nrSkip', box).onclick = () => { NSFX.play('click'); this.ask('loreX'); };
         if (last) Store.set('nrLoreSeen', 1);
+        this.voice(`lore_${i}`);
         const nx = L[i + 1]; if (nx) new Image().src = ART.url(ART.has(nx.img) ? nx.img : nx.fb); // следующий слайд — заранее, без мигания
       } else if (S.ph === 'intro') {
         const [img, text] = C.intro[S.intro];
@@ -1207,10 +1216,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, 0.7);
       clearTimeout(old.t); old.t = setTimeout(() => { if (this.mus && this.mus.ch[this.mus.cur] !== old) old.el.pause(); }, 4000);
     }
-    // ================= Озвучка (Microsoft Edge TTS: Дмитрий — рассказчик, Светлана — Лина) =================
+    // ================= Озвучка (Microsoft Edge TTS: Светлана — рассказчик, Брайан — заметки, у персонажей свои голоса; tools/noir-voice-jobs.js) =================
     // музыка приглушается, пока звучит голос; новая реплика обрывает старую
     voice(id) {
-      const ac = SFX.ac; if (!ac || !id) return; if (this.C && this.C.id !== 'c1') { if (!(this.C.voices || []).includes(id)) return; id = `${this.C.id}_${id}`; }
+      const ac = SFX.ac; if (!ac || !id) return; const cs = id.startsWith('lore_') ? 'c1' : (this.C && this.C.id) || 'c1', have = NOIR.vo && NOIR.vo[cs];
+      if (have) { if (!(this._voS = this._voS || {})[cs]) this._voS[cs] = new Set(have); if (!this._voS[cs].has(id)) return; } else if (cs !== 'c1') return;
+      if (cs !== 'c1') id = `${cs}_${id}`;
       try {
         if (!this.vo) { const el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', ''); const g = ac.createGain(); g.gain.value = 1.4; ac.createMediaElementSource(el).connect(g); g.connect(SFX.master || ac.destination); this.vo = { el, g }; el.onended = () => (this.vo.on = 0); }
         const V = this.vo; if (V.id === id && V.on) return;
