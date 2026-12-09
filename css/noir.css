@@ -734,3 +734,18 @@
 @media (max-width: 500px) { .pz-spot i { width: 30px; height: 30px; } }
 .pz.framed { background: rgba(9, 7, 18, 0.95); background-clip: padding-box; scrollbar-width: none; }
 .pz.framed::-webkit-scrollbar { display: none; }
+/* лобби на телефоне: своя роль первой и целиком, напарник — компактно; кнопки на подложке */
+@media (max-width: 700px) {
+  .nrr-card.mine { order: -1; }
+  .nrr-card:not(.mine) .nrr-body > p, .nrr-card:not(.mine) .nrr-ctrl, .nrr-card:not(.mine) .nrr-sk { display: none; }
+  .nrr-card:not(.mine) .nrr-pic { width: 26%; }
+  .nrr-card:not(.mine) { min-height: 0; opacity: 0.9; }
+  .nrr-btns { margin: 0 -16px; padding: 14px 16px 4px; background: linear-gradient(180deg, transparent, rgba(5, 4, 11, 0.92) 30%); z-index: 2; }
+}
+/* маячок на карте: светящаяся точка и расходящееся кольцо (анимация на кольце, а не на точке) */
+.cm-pin i { position: relative; width: 18px; height: 18px; transform: none; border-radius: 50%; border: 2px solid #fff; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent), 0 0 22px 4px var(--c); animation: none; }
+.cm-pin i::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; animation: cmRing 2.2s ease-out infinite; }
+.cm-pin.sel i { width: 24px; height: 24px; background: #fff; box-shadow: 0 0 0 4px var(--c), 0 0 30px 8px var(--c); }
+.cm-pin.here i::after { inset: -16px; border-radius: 50%; border: 1px dashed var(--c); opacity: 0.7; }
+.cm-pin.locked i::before { display: none; }
+@keyframes cmRing { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.2); opacity: 0; } }

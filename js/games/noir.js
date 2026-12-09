@@ -18,15 +18,15 @@
   // эмоции, которые слышит нейроэмпат: название, цвет; картинка emo_<ключ> из GPT, если есть
   const EMO = { grief: ['Горе', '#7fa8ff'], guilt: ['Вина', '#b48cff'], fear: ['Страх', '#ff6b6b'], emptiness: ['Пустота', '#b8c4d8'], insight: ['Видение', '#5ee7ff'], hope: ['Надежда', '#ffd36b'], sadness: ['Грусть', '#8fb6ff'], lie: ['Ложь', '#ff9a5e'], leash: ['Власть', '#d45eff'], horror: ['Ужас', '#ff4f7a'], doubt: ['Сомнение', '#a9a3c0'], relief: ['Облегчение', '#7dffb5'], panic: ['Паника', '#ff5e5e'], crack: ['Трещина', '#ffb35e'], delusion: ['Самообман', '#e05ab0'], love: ['Нежность', '#ff8ac8'] };
   const emoSnd = (k) => {
-    const T = (f, d, o) => SFX.tone(f, d, o), N = (d, o) => SFX.noise(d, o);
+    const T = (f, d, o) => NSFX.tone(f, d, o), N = (d, o) => NSFX.noise(d, o);
     switch (k) {
       case 'fear': T(62, 0.14, { vol: 0.45 }); T(58, 0.16, { vol: 0.35, when: 0.24 }); break;
       case 'panic': for (let i = 0; i < 4; i++) T(64, 0.1, { vol: 0.4, when: i * 0.17 }); break;
       case 'grief': T(196, 1.4, { vol: 0.1, attack: 0.3 }); T(233, 1.4, { vol: 0.07, attack: 0.4 }); break;
       case 'guilt': T(147, 1.2, { vol: 0.1, attack: 0.3 }); T(156, 1.2, { vol: 0.07, attack: 0.3 }); break;
       case 'emptiness': N(1.6, { vol: 0.05, freq: 3000, type: 'highpass' }); T(1320, 1.4, { vol: 0.025, attack: 0.5 }); break;
-      case 'insight': SFX.play('magic'); break;
-      case 'hope': SFX.play('chime'); break;
+      case 'insight': NSFX.play('magic'); break;
+      case 'hope': NSFX.play('chime'); break;
       case 'sadness': T(330, 1.1, { vol: 0.1, slide: 0.8, attack: 0.2 }); break;
       case 'lie': T(440, 0.7, { type: 'triangle', vol: 0.08 }); T(466, 0.7, { type: 'triangle', vol: 0.08 }); break;
       case 'leash': T(98, 0.6, { type: 'sawtooth', vol: 0.05 }); T(104, 0.6, { type: 'sawtooth', vol: 0.04 }); break;
@@ -350,24 +350,24 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       switch (e.k) {
         case 'clue': {
           const c = this.C.clues[e.id];
-          if (e.by === this.role) { this.toast(`${this.clueIc(e.id)}Улика: <b>${esc(c.t)}</b>`); SFX.play('chime'); }
+          if (e.by === this.role) { this.toast(`${this.clueIc(e.id)}Улика: <b>${esc(c.t)}</b>`); NSFX.play('chime'); }
           else this.toast(`${this.clueIc(e.id)}${this.nm(e.by)} нашёл(ла): <b>${esc(c.t)}</b>`);
           this.pulse('#nrBoard'); break;
         }
         case 'insp': {
           const H = this.C.locs[e.loc].hot.find((x) => x.id === e.id);
-          if (me) { SFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); if (H.id === 'diary') this.voice(`diary_${H.set}`); else if (H.vo) this.voice(H.vo); }
+          if (me) { NSFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); if (H.id === 'diary') this.voice(`diary_${H.set}`); else if (H.vo) this.voice(H.vo); }
           else this.toast(`${this.nm(e.r)} осматривает: «${esc(H.t)}»`);
           break;
         }
-        case 'code': if (e.ok) { SFX.play('win'); this.note = null; this.renderNote(); this.showText('Шкатулка открыта', e.txt); } else if (me) { SFX.play('fail'); this.toast('Шкатулка не открылась. Код другой.'); } break;
-        case 'go': SFX.play('whoosh'); this.fadeFlash(); break;
-        case 'pz': if (!me) this.toast(`${this.nm(e.r)} зовёт: нужна твоя помощь`); SFX.play('magic'); this.note = null; this.renderNote(); break;
-        case 'pzok': SFX.play('win'); break;
-        case 'ded': SFX.play(e.ok ? 'magic' : 'fail'); if (!e.ok) this.toast('Вы сошлись, но вывод неверный. Перечитайте улики.'); break;
-        case 'accuse': setTimeout(() => { if (this.dead || this.S.ph !== 'scene' || this.C.inter.ch3) return; SFX.play('bellLow'); this.showText('Пазл сложился', 'Марк Сорель. Он был у Лины, у него был экстрактор, и у него была причина. Кабинет Марка — над залом «Синего кита». Пора поговорить начистоту.'); }, 900); break;
-        case 'arrest': SFX.play('thunder'); break;
-        case 'reveal': SFX.play('bellLow'); break;
+        case 'code': if (e.ok) { NSFX.play('win'); this.note = null; this.renderNote(); this.showText('Шкатулка открыта', e.txt); } else if (me) { NSFX.play('fail'); this.toast('Шкатулка не открылась. Код другой.'); } break;
+        case 'go': NSFX.play('whoosh'); this.fadeFlash(); break;
+        case 'pz': if (!me) this.toast(`${this.nm(e.r)} зовёт: нужна твоя помощь`); NSFX.play('magic'); this.note = null; this.renderNote(); break;
+        case 'pzok': NSFX.play('win'); break;
+        case 'ded': NSFX.play(e.ok ? 'magic' : 'fail'); if (!e.ok) this.toast('Вы сошлись, но вывод неверный. Перечитайте улики.'); break;
+        case 'accuse': setTimeout(() => { if (this.dead || this.S.ph !== 'scene' || this.C.inter.ch3) return; NSFX.play('bellLow'); this.showText('Пазл сложился', 'Марк Сорель. Он был у Лины, у него был экстрактор, и у него была причина. Кабинет Марка — над залом «Синего кита». Пора поговорить начистоту.'); }, 900); break;
+        case 'arrest': NSFX.play('thunder'); break;
+        case 'reveal': NSFX.play('bellLow'); break;
       }
     }
 
@@ -397,9 +397,9 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       this.ctx.ui.appendChild(el);
       this.q = (s) => el.querySelector(s);
       this.rainCv = this.q('.nr-rain');
-      this.q('#nrMap').onclick = () => { SFX.play('click'); if (this.S.ph === 'map') { const L = this.C.locs[this.S.loc]; this.ask('go', { loc: L.parent || this.S.loc }); } else this.ask('map'); };
-      this.q('#nrBoard').onclick = () => { SFX.play('click'); this.boardOpen = !this.boardOpen; this.renderBoard(); };
-      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('Подсказка', hnt ? hnt[1] : 'Вы на верном пути.', true); SFX.play('magic'); };
+      this.q('#nrMap').onclick = () => { NSFX.play('click'); if (this.S.ph === 'map') { const L = this.C.locs[this.S.loc]; this.ask('go', { loc: L.parent || this.S.loc }); } else this.ask('map'); };
+      this.q('#nrBoard').onclick = () => { NSFX.play('click'); this.boardOpen = !this.boardOpen; this.renderBoard(); };
+      this.q('#nrHint').onclick = () => { const S = this.S; const hnt = this.C.hints.find(([f]) => f(S.F, S.C)); this.showText('Подсказка', hnt ? hnt[1] : 'Вы на верном пути.', true); NSFX.play('magic'); };
       this.q('.nr-log').onclick = () => this.skipType();
       this.q('.nr-role').innerHTML = `Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>`;
     }
@@ -441,8 +441,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         box.innerHTML = `<div class="pz ${this.role}${ART.has('pzf_' + this.role) ? ' framed' : ''}" style="--c:${ROLE[this.role].c};${PZ_SKIN.filter((k) => ART.has(k)).map((k) => `--i-${k}:url('${new URL(ART.url(k), location.href).href}')`).join(';')}${ART.has('pzf_' + this.role) ? `;--i-frame:url('${new URL(ART.url('pzf_' + this.role), location.href).href}')` : ''}">${ART.has('pzi_' + Z.id) ? `<div class="pz-art" style="background-image:url('${new URL(ART.url('pzi_' + Z.id), location.href).href}')"></div>` : ''}<div class="pz-h"><small>${esc(D.who[this.role])}</small><b>${esc(D.t)}</b></div><div class="pz-b"></div>
           <div class="pz-won">Получилось</div><div class="pz-f"><button class="nr-btn ghost" id="pzX">Отложить</button></div></div>`;
         box.classList.add('on');
-        this.pzM = D.mount($('.pz-b', box), { role: this.role, other: this.other, names: { det: this.nm('det'), emp: this.nm('emp') }, art: ART, v0: Z.v, send: (op, d) => this.ask('pz', { op, ...d }), sfx: (n) => SFX.play(n) });
-        $('#pzX', box).onclick = () => { SFX.play('click'); this.ask('pzx'); };
+        this.pzM = D.mount($('.pz-b', box), { role: this.role, other: this.other, names: { det: this.nm('det'), emp: this.nm('emp') }, art: ART, v0: Z.v, send: (op, d) => this.ask('pz', { op, ...d }), sfx: (n) => NSFX.play(n) });
+        $('#pzX', box).onclick = () => { NSFX.play('click'); this.ask('pzx'); };
       }
       this.pzM.update(Z.v, Z.done); $('.pz', box).classList.toggle('won', !!Z.done);
     }
@@ -475,8 +475,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       }).join('');
       box.querySelectorAll('.nr-hot').forEach((bt) => (bt.onclick = () => {
         const H = L.hot.find((x) => x.id === bt.dataset.id);
-        if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { SFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
-        SFX.play('click'); const RH = R.hots[H.id], loc = S.loc;
+        if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { NSFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
+        NSFX.play('click'); const RH = R.hots[H.id], loc = S.loc;
         this.myWalk(RH.stand[0], RH.stand[1], () => {
           R.faceTo(this.role, RH.look[0], RH.look[1]);
           if (this.S.ph === 'scene' && this.S.loc === loc && !this.S.dlg) this.ask('hot', { id: H.id });
@@ -517,6 +517,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           const x = Math.max(o.w, Math.min(W - o.w, x0)); let y = Math.max(top, y0);
           // метки не налезают друг на друга: сдвигаем вверх
           for (let k = 0; k < 4; k++) { const hit = put.find((q) => Math.abs(q.x - x) < q.w + o.w - 8 && Math.abs(q.y - y) < o.hh); if (!hit) break; y = hit.y - o.hh; }
+          // упёрлись в шапку с кнопками — тогда раздвигаем вниз
+          if (y < top) { y = Math.max(top, y0); for (let k = 0; k < 6; k++) { const hit = put.find((q) => Math.abs(q.x - x) < q.w + o.w - 8 && Math.abs(q.y - y) < o.hh); if (!hit) break; y = hit.y + o.hh; } }
           put.push({ x, y, w: o.w });
           o.b.style.left = `${x}px`; o.b.style.top = `${y}px`;
         }
@@ -540,8 +542,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       }).join('');
       box.querySelectorAll('.nr-hot').forEach((bt) => (bt.onclick = () => {
         const H = L.hot.find((x) => x.id === bt.dataset.id);
-        if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { SFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
-        SFX.play('click'); this.ask('hot', { id: H.id });
+        if (!H.go && !H.talk && H.r !== '*' && H.r !== this.role) { NSFX.play('fail'); this.toast(`Это может осмотреть только ${ROLE[H.r].n} — ${this.nm(H.r)}. Попроси!`); return; }
+        NSFX.play('click'); this.ask('hot', { id: H.id });
       }));
       this.layoutFrame();
     }
@@ -574,14 +576,14 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         ${codeUI ? `<div class="nr-code"><button class="nr-btn" id="nrCode">Крутить барабаны замка</button></div>` : ''}
         <button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
       box.classList.add('on');
-      $('#nrNoteX', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); };
-      if (codeUI) $('#nrCode', box).onclick = () => { SFX.play('click'); this.note = null; this.renderNote(); this.ask('pzgo', { id: H.id }); };
+      $('#nrNoteX', box).onclick = () => { NSFX.play('click'); this.note = null; this.renderNote(); };
+      if (codeUI) $('#nrCode', box).onclick = () => { NSFX.play('click'); this.note = null; this.renderNote(); this.ask('pzgo', { id: H.id }); };
     }
     showText(title, text, holo) {
       const box = this.q('.nr-note');
       box.innerHTML = `<div class="nr-card${holo ? ' holo' : ''}"><div class="nr-k">${esc(title)}</div><p>${esc(this.fill(text))}</p><button class="nr-btn ghost" id="nrNoteX">Понятно</button></div>`;
       box.classList.add('on'); this.note = null;
-      $('#nrNoteX', box).onclick = () => { SFX.play('click'); box.classList.remove('on'); box.innerHTML = ''; };
+      $('#nrNoteX', box).onclick = () => { NSFX.play('click'); box.classList.remove('on'); box.innerHTML = ''; };
     }
 
     // ---------- Диалог ----------
@@ -591,7 +593,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const P = this.C.people[Dl.npc === 'final' ? 'mark' : Dl.npc], log = this.q('.nr-log');
       if (this._dlgKey !== Dl.k) {
         this._dlgKey = Dl.k; this.logN = 0; log.innerHTML = ''; this.skipType(); box.classList.remove('min');
-        const gb = $('.nr-grab', box); if (!gb.onclick) gb.onclick = () => { SFX.play('click'); box.classList.toggle('min'); };
+        const gb = $('.nr-grab', box); if (!gb.onclick) gb.onclick = () => { NSFX.play('click'); box.classList.toggle('min'); };
         $('.nr-dp img', box).src = ART.url(P.p); const bp = this.q('.nr-bigp'); bp.classList.remove('in'); bp.onload = () => bp.classList.add('in'); bp.src = ART.url(P.p); $('.nr-dp b', box).textContent = P.n; $('.nr-dp span', box).textContent = P.sub || '';
         box.style.setProperty('--npc', P.c);
       }
@@ -633,7 +635,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this.role !== 'det') return h(`<div class="nr-scan other">${esc(this.nm('det'))}: сканер что-то зафиксировал — спроси.</div>`);
       const [bpm, st, a, b] = npc === 'tulip' && SCAN_BOT[k] ? SCAN_BOT[k] : SCAN[k];
       const dur = bpm ? (60 / bpm) * 2 : 3, col = st > 75 ? '#ff6b6b' : st > 45 ? '#ffb35e' : '#5ee7ff';
-      if (anim) setTimeout(() => { if (bpm) for (let i = 0; i < 3; i++) SFX.tone(1760, 0.05, { type: 'square', vol: 0.035, when: i * (60 / bpm) }); else SFX.tone(220, 0.3, { type: 'sawtooth', vol: 0.03 }); }, 300);
+      if (anim) setTimeout(() => { if (bpm) for (let i = 0; i < 3; i++) NSFX.tone(1760, 0.05, { type: 'square', vol: 0.035, when: i * (60 / bpm) }); else NSFX.tone(220, 0.3, { type: 'sawtooth', vol: 0.03 }); }, 300);
       return h(`<div class="nr-scan" style="--sc:${col};--dur:${dur}s"><svg viewBox="0 0 120 28" preserveAspectRatio="none"><polyline points="0,16 18,16 24,16 28,6 32,24 36,12 40,16 58,16 64,16 68,6 72,24 76,12 80,16 98,16 104,16 108,6 112,24 116,12 120,16"/></svg>
         <div class="sx"><b>${bpm ? `ПУЛЬС ${bpm}` : 'ПУЛЬС —'}</b><span>стресс ${st}%</span><i><u style="width:${st}%"></u></i></div><em>${esc(a)} · ${esc(b)}</em></div>`);
     }
@@ -654,12 +656,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         <div class="nr-dice"><i class="die">?</i><i class="die">?</i><span class="nr-res"></span></div>
         <div class="nr-ckb">${K.res ? '' : mine ? `<button class="nr-btn" id="nrRoll">Бросить кубики</button>${K.sup ? `<span class="nr-sup">${this.nm(this.other)} поддерживает</span>` : `<span class="nr-sup dim">${this.nm(this.other)} может поддержать</span>`}`
           : `${K.sup ? '<span class="nr-sup">Ты поддерживаешь: +2</span>' : '<button class="nr-btn alt" id="nrSup">Поддержать +2</button>'}<span class="nr-sup dim">бросает ${this.nm(K.r)}</span>`}</div>`;
-      if ($('#nrRoll', box)) $('#nrRoll', box).onclick = () => { SFX.play('card'); this.ask('roll'); };
-      if ($('#nrSup', box)) $('#nrSup', box).onclick = () => { SFX.play('pop'); this.ask('sup'); };
+      if ($('#nrRoll', box)) $('#nrRoll', box).onclick = () => { NSFX.play('card'); this.ask('roll'); };
+      if ($('#nrSup', box)) $('#nrSup', box).onclick = () => { NSFX.play('pop'); this.ask('sup'); };
       if (K.res) {
         const dice = box.querySelectorAll('.die'), res = $('.nr-res', box); let n = 0;
-        const iv = setInterval(() => { n++; dice[0].textContent = 1 + Math.floor(Math.random() * 6); dice[1].textContent = 1 + Math.floor(Math.random() * 6); SFX.play('tick');
-          if (n > 9) { clearInterval(iv); dice[0].textContent = K.res.d1; dice[1].textContent = K.res.d2; res.innerHTML = `${K.res.d1}+${K.res.d2}+${K.res.sk}${K.sup ? '+2' : ''} = <b>${K.res.tot}</b> · ${K.res.ok ? '<em class="ok">УСПЕХ</em>' : '<em class="no">ПРОВАЛ</em>'}`; SFX.play(K.res.ok ? 'win' : 'fail'); box.classList.add(K.res.ok ? 'ok' : 'no'); } }, 80);
+        const iv = setInterval(() => { n++; dice[0].textContent = 1 + Math.floor(Math.random() * 6); dice[1].textContent = 1 + Math.floor(Math.random() * 6); NSFX.play('tick');
+          if (n > 9) { clearInterval(iv); dice[0].textContent = K.res.d1; dice[1].textContent = K.res.d2; res.innerHTML = `${K.res.d1}+${K.res.d2}+${K.res.sk}${K.sup ? '+2' : ''} = <b>${K.res.tot}</b> · ${K.res.ok ? '<em class="ok">УСПЕХ</em>' : '<em class="no">ПРОВАЛ</em>'}`; NSFX.play(K.res.ok ? 'win' : 'fail'); box.classList.add(K.res.ok ? 'ok' : 'no'); } }, 80);
       }
     }
     renderOpts() {
@@ -673,8 +675,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         return `<button class="nr-opt${mine ? '' : ' theirs'}${o.end ? ' end' : ''}${o.ck ? ' ck' : ''}" data-i="${o.i}"${o.ck ? ` style="--sk:${SKC[o.ck[0]]}"` : ''}><span class="n">${n + 1}</span>${who}<span class="t">${tag}${esc(this.fill(o.t))}${mine ? '' : ` <small>только ${ROLE[o.r].n.toLowerCase()}</small>`}</span></button>`;
       }).join('');
       box.querySelectorAll('.nr-opt').forEach((b) => (b.onclick = () => {
-        if (b.classList.contains('theirs')) { SFX.play('fail'); this.toast(`Этот вариант выбирает ${this.nm(this.other)}`); return; }
-        SFX.play('click'); this.skipType(); this.ask('opt', { i: +b.dataset.i });
+        if (b.classList.contains('theirs')) { NSFX.play('fail'); this.toast(`Этот вариант выбирает ${this.nm(this.other)}`); return; }
+        NSFX.play('click'); this.skipType(); this.ask('opt', { i: +b.dataset.i });
       }));
     }
 
@@ -687,11 +689,11 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const P = C.locs[id], op = P.open(S.F);
         return `<button class="nr-place${op ? '' : ' locked'}${id === this.sel ? ' sel' : ''}" data-id="${id}" style="--c:${P.c}"><b>${op ? esc(P.n) : '???'}</b><span>${op ? (id === cur ? 'вы здесь' : esc(P.sub)) : 'ещё не известно'}</span></button>`;
       }).join('');
-      this.q('.nr-places').querySelectorAll('.nr-place').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { SFX.play('fail'); return; } SFX.play('pop'); this.sel = b.dataset.id; this.renderMapUI(); }));
+      this.q('.nr-places').querySelectorAll('.nr-place').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { NSFX.play('fail'); return; } NSFX.play('pop'); this.sel = b.dataset.id; this.renderMapUI(); }));
       this.renderCMap(cur);
       const P = C.locs[this.sel];
       this.q('.nr-mapsel').innerHTML = `<b style="color:${P.c}">${esc(P.n)}</b><span>${esc(P.sub)}</span><button class="nr-btn" id="nrGo">Ехать →</button>`;
-      $('#nrGo', this.q('.nr-mapsel')).onclick = () => { SFX.play('click'); this.ask('go', { loc: this.sel }); };
+      $('#nrGo', this.q('.nr-mapsel')).onclick = () => { NSFX.play('click'); this.ask('go', { loc: this.sel }); };
     }
 
     // нарисованная карта города: метки мест поверх картины, на узком экране листается пальцем
@@ -705,7 +707,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const P = C.locs[id], op = P.open(S.F), [x, y] = M.pins[id];
         return `<button class="cm-pin${op ? '' : ' locked'}${id === this.sel ? ' sel' : ''}${id === cur ? ' here' : ''}" data-id="${id}" style="left:${(x / M.w) * 100}%;top:${(y / M.h) * 100}%;--c:${P.c}"><i></i><span><b>${op ? esc(P.n) : '???'}</b><small>${op ? (id === cur ? 'вы здесь' : esc(P.sub)) : 'ещё не известно'}</small></span></button>`;
       }).join('');
-      inn.querySelectorAll('.cm-pin').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { SFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; } SFX.play('pop'); if (this.sel === b.dataset.id && b.dataset.id !== cur) { this.ask('go', { loc: this.sel }); return; } this.sel = b.dataset.id; this.renderMapUI(); }));
+      inn.querySelectorAll('.cm-pin').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { NSFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; } NSFX.play('pop'); if (this.sel === b.dataset.id && b.dataset.id !== cur) { this.ask('go', { loc: this.sel }); return; } this.sel = b.dataset.id; this.renderMapUI(); }));
       // на телефоне — прокрутить к выбранному месту
       const k = this.sel + ':' + box.clientWidth; if (this._cmapK !== k) { this._cmapK = k; const [x] = M.pins[this.sel]; box.scrollLeft = (x / M.w) * inn.offsetWidth - box.clientWidth / 2; }
     }
@@ -721,15 +723,15 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           <p>Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
           <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить</button>' : ''}</div>
           <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
-        $('#nrStart', box).onclick = () => { SFX.play('thunder'); this.ask('start'); };
-        if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { SFX.play('click'); this.ask('cont'); };
+        $('#nrStart', box).onclick = () => { NSFX.play('thunder'); this.ask('start'); };
+        if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { NSFX.play('click'); this.ask('cont'); };
       } else if (S.ph === 'intro') {
         const [img, text] = C.intro[S.intro];
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? 'Войти в квартиру' : 'Дальше'}</button></div></div>`;
         const p = $('p', box), full = this.fill(text); let i = 0;
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
-        $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('intro', { i: S.intro }); };
+        $('#nrNext', box).onclick = () => { NSFX.play('click'); this.ask('intro', { i: S.intro }); };
         this.voice(`intro${S.intro}`);
       } else if (S.ph === 'inter' && S.it) {
         const I = C.inter[S.it.id], [img, text] = I.slides[S.it.i], last = S.it.i === I.slides.length - 1;
@@ -737,7 +739,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const p = $('p', box), full = this.fill(text); let i = 0;
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
-        $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('inter', { i: S.it.i }); };
+        $('#nrNext', box).onclick = () => { NSFX.play('click'); this.ask('inter', { i: S.it.i }); };
         this.voice(`${S.it.id}_${S.it.i}`);
       } else if (S.ph === 'ending') {
         // тайный выбор: свой вариант видно, чужой — только факт, что выбор сделан
@@ -749,7 +751,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
             : `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}" data-v="${o.id}"${mine ? ' disabled' : ''}><b>${esc(o.t)}</b><span>${esc(o.d)}</span><small>${mine === o.id ? 'твой выбор' : ''}</small></button>`).join('')}</div>
               <p class="dim">${mine ? `Ждём: ${this.nm(this.other)} ещё решает…` : theirs ? `${this.nm(this.other)} уже выбрал(а). Что — узнаешь, когда решишь сам(а).` : 'Не показывайте друг другу экран. Выбор откроется, когда решите оба.'}</p>`)
           : `<p class="dim">${esc(E.noBox)}</p><button class="nr-btn" data-v="none">Дальше</button>`}</div></div>`;
-        box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.ask('vote', { v: b.dataset.v }); }));
+        box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { NSFX.play('pop'); this.ask('vote', { v: b.dataset.v }); }));
       } else if (S.ph === 'end') {
         const E = C.ending, nc = Object.keys(S.C).length, all = Object.keys(C.clues).length, ch = E.text[S.end.choice] ? S.end.choice : 'none';
         const dn = C.deductions.filter((D) => S.D[D.id] && S.D[D.id].done).length, pg = [1, 2, 3, 4, 5, 6].filter((i) => S.F[`pg${i}`]).length;
@@ -760,7 +762,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           <div class="nr-stats"><span>Улик<b>${nc}/${all}</b></span><span>Выводов<b>${dn}/${C.deductions.length}</b></span><span>Проверок<b>${S.st.ok}/${S.st.rolls}</b></span><span>Дневник Лины<b>${pg}/6</b></span></div>
           ${fr.length ? `<p class="dim">Вам доверились: ${esc(fr.join(', '))}</p>` : ''}
           <p class="dim">${esc(this.fill(E.after))}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
-        SFX.play('win'); this.voice(`end_${ch}`);
+        NSFX.play('win'); this.voice(`end_${ch}`);
         $('#nrAgain', box).onclick = () => this.ask('menu');
         $('#nrHub', box).onclick = () => this.ctx.exit();
       } else box.innerHTML = '';
@@ -808,13 +810,13 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         <div class="bd-tabs"><button data-t="clues" class="${tab === 'clues' ? 'on' : ''}">Улики<i>${S.Co.length}</i></button><button data-t="ded" class="${tab === 'ded' ? 'on' : ''}">Выводы<i>${doneN}/${C.deductions.length}</i>${openN ? '<u></u>' : ''}</button><button data-t="notes" class="${tab === 'notes' ? 'on' : ''}">Заметки</button></div>
         <div class="bd-b">${body}</div><div class="bd-full"></div></div>`;
       const B = $('.bd', box);
-      $('#nrBX', box).onclick = () => { SFX.play('click'); this.boardOpen = false; this.renderBoard(); };
-      box.querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { SFX.play('click'); this.tab = x.dataset.t; this.renderBoard(); }));
-      box.querySelectorAll('[data-f]').forEach((x) => (x.onclick = () => { SFX.play('click'); this.flt = x.dataset.f; this.renderBoard(); }));
-      box.querySelectorAll('.nr-dop').forEach((x) => (x.onclick = () => { SFX.play('pop'); this.ask('ded', { id: x.dataset.d, v: +x.dataset.i }); }));
+      $('#nrBX', box).onclick = () => { NSFX.play('click'); this.boardOpen = false; this.renderBoard(); };
+      box.querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { NSFX.play('click'); this.tab = x.dataset.t; this.renderBoard(); }));
+      box.querySelectorAll('[data-f]').forEach((x) => (x.onclick = () => { NSFX.play('click'); this.flt = x.dataset.f; this.renderBoard(); }));
+      box.querySelectorAll('.nr-dop').forEach((x) => (x.onclick = () => { NSFX.play('pop'); this.ask('ded', { id: x.dataset.d, v: +x.dataset.i }); }));
       // карточка улики крупно
       box.querySelectorAll('[data-c]').forEach((x) => (x.onclick = () => {
-        SFX.play('card'); const id = x.dataset.c, c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k], F = $('.bd-full', B);
+        NSFX.play('card'); const id = x.dataset.c, c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k], F = $('.bd-full', B);
         F.innerHTML = `<div class="bd-big ${k}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em${ART.has('c_' + id) ? ' it' : ''}" style="background-image:${ART.has('c_' + id) ? img('c_' + id) : img(d[2])}"></span><small>${d[0]}</small><b>${esc(c.t)}</b>
           <p>${by === role ? esc(this.fill(c.d)) : `<i>Эту улику нашёл(ла) ${this.nm(by)}. Подробности — у напарника: спроси голосом.</i>`}</p><button class="nr-btn ghost">Закрыть</button></div>`;
         F.classList.add('on'); F.onclick = (e) => { if (e.target === F || e.target.tagName === 'BUTTON') { F.classList.remove('on'); F.innerHTML = ''; } };
@@ -826,7 +828,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this.dead) return;
       const T = THREE, touch = this.ctx.me.touch, cv = this.ctx.canvas;
       const r = (this.renderer = new T.WebGLRenderer({ canvas: cv, antialias: !touch }));
-      r.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? 1.25 : 2));
+      this.dpr = Math.min(devicePixelRatio || 1, 2); r.setPixelRatio(this.dpr); this.perf = { n: 0, sum: 0 };
       const sc = (this.scene = new T.Scene()); sc.background = new T.Color('#04050c'); sc.fog = new T.FogExp2('#0a0d1c', 0.021);
       this.cam = new T.PerspectiveCamera(48, 1, 0.1, 400);
       sc.add(new T.HemisphereLight('#5a6ab8', '#0a0814', 0.55));
@@ -894,8 +896,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const D = this.orb.drag; this.orb.drag = null; if (!D || D.moved > 8 || !this.S || this.S.ph !== 'map') return;
         mv.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mv, this.cam);
         const hit = ray.intersectObjects(this.pins.map((p) => p.hit))[0]; if (!hit) return;
-        const id = hit.object.userData.id; if (!this.C.locs[id].open(this.S.F)) { SFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; }
-        SFX.play('pop'); this.sel = id; this.renderMapUI();
+        const id = hit.object.userData.id; if (!this.C.locs[id].open(this.S.F)) { NSFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; }
+        NSFX.play('pop'); this.sel = id; this.renderMapUI();
       }));
       cv.addEventListener('wheel', (this._wh = (e) => { if (this.S && this.S.ph === 'map') { this.orb.tr = Math.max(28, Math.min(70, this.orb.tr + e.deltaY * 0.03)); this.orb.ty = this.orb.tr; } }), { passive: true });
       // изометрическая комната с живыми игроками (если что-то не так — остаётся 2D-сцена)
@@ -929,7 +931,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     // карточка героя по нажатию на фигуру: портрет, имя игрока, роль, навыки
     showPlayer(role) {
       const R = ROLE[role], A = ABOUT[role], box = this.q('.nr-pcard'), me = role === this.role;
-      SFX.play('pop');
+      NSFX.play('pop');
       box.innerHTML = `<div class="nr-pc" style="--c:${R.c}"><div class="nr-pc-pic"><img src="${ART.url('p_' + role)}" alt=""></div>
         <div class="nr-pc-body"><small>${me ? 'Это ты' : 'Напарник'} · ${esc(A.power)}</small><h3>${this.nm(role)}</h3><b class="nr-pc-role">${R.n}</b>
         <p>${esc(A.what)}</p><div class="nrr-sk">${Object.entries(R.sk).map(([k, v]) => `<div><span>${k}</span><i>${'<b></b>'.repeat(v)}${'<em></em>'.repeat(3 - v)}</i></div>`).join('')}</div>
@@ -955,8 +957,13 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const log = this.q('.nr-log'); log.scrollTop = log.scrollHeight;
       }
       if (!S) return;
-      const cv = this.ctx.canvas, map = S.ph === 'map' && this.ready3, iso = this.isoOn();
+      const cv = this.ctx.canvas, map = S.ph === 'map' && this.ready3 && !this.el.classList.contains('cmap'), iso = this.isoOn();
       cv.style.visibility = map || iso ? 'visible' : 'hidden';
+      // качество под телефон: начинаем с чёткой картинки (2×), если кадр тяжёлый — плавно снижаем
+      if ((map || iso) && this.renderer && this.dpr > 1.25 && dt < 0.1) {
+        const P = this.perf; P.n++; P.sum += dt;
+        if (P.n >= 120) { const fps = P.n / P.sum; P.n = 0; P.sum = 0; if (fps < 40) { this.dpr = Math.max(1.25, this.dpr - 0.375); this.renderer.setPixelRatio(this.dpr); this.resize(); } }
+      }
       if (map) this.draw3d(dt, t);
       else if (S.ph === 'scene') { if (iso) this.drawIso(dt, t); this.drawRain(dt, t); }
     }

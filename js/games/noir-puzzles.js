@@ -178,7 +178,7 @@ window.NoirPZ = (() => {
 
   // ---------- 6. Рояль Лины: эмпат слышит мелодию и видит её контур, детектив играет на клавишах без подписей ----------
   const NOTE = [262, 294, 330, 349, 392, 440, 494, 523];
-  const ping = (i, when = 0) => { if (typeof SFX === 'undefined' || !SFX.ac) return; SFX.tone(NOTE[i], 0.9, { type: 'triangle', vol: 0.22, when, attack: 0.005 }); SFX.tone(NOTE[i] * 2, 0.5, { type: 'sine', vol: 0.05, when }); };
+  const ping = (i, when = 0) => { if (typeof SFX === 'undefined' || !SFX.ac) return; NSFX.ep(NOTE[i], 1.4, { vol: 0.16, when }); };
   P.piano = {
     t: 'Рояль Лины', who: { det: 'Играешь', emp: 'Слышишь мелодию' },
     init: () => { const seq = [rnd(3) + 2]; while (seq.length < 6) { let n; do { n = Math.max(0, Math.min(7, seq[seq.length - 1] + rnd(5) - 2)); } while (n === seq[seq.length - 1]); seq.push(n); } return { seq, in: 0, bad: 0, last: null, k: 0 }; },
