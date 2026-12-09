@@ -852,3 +852,84 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
   .nr-l { font-size: 15.5px; line-height: 1.4; }
 }
 .nr-credit { font-size: 11px; opacity: 0.55; margin-top: 10px; letter-spacing: 0.02em; }
+/* Телефон горизонтально: загадка целиком влезает в экран без прокрутки — без шапки-картинки, символы компактнее */
+@media (max-height: 500px) {
+  .pz-art { display: none; }
+  .pz-art + .pz-h { margin-top: 0; }
+  .pz.framed { padding-top: 22px; padding-bottom: 16px; }
+  .pz-h b { font-size: 20px; }
+  .pz-tip { font-size: 13px; line-height: 1.35; margin: 4px 0 6px; }
+  .pz-eg { width: 96px; height: 96px; font-size: 54px; }
+  .pz-echo { gap: 2px; }
+  .pz-sub { font-size: 12px; margin: 2px 0; }
+  .pz-f { margin-top: 6px; }
+  .pz-f .nr-btn { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+}
+@media (max-height: 500px) {
+  /* настройка эха: волна слева, ползунки справа — крутишь и сразу видишь волну */
+  .pz-b:has(.pz-wave) { display: grid; grid-template-columns: 1.15fr 1fr; column-gap: 14px; row-gap: 4px; align-items: center; }
+  .pz-b:has(.pz-wave) .pz-tip { grid-column: 1 / -1; }
+  .pz-b:has(.pz-wave) .pz-wave { grid-column: 1; grid-row: 2 / span 3; height: 150px; }
+  .pz-b:has(.pz-wave) .pz-meter, .pz-b:has(.pz-wave) .pz-sl { grid-column: 2; }
+  .pz-sl { gap: 0; font-size: 12px; }
+  .pz-sl input { height: 38px; }
+}
+@media (max-height: 500px) {
+  .pz-drum { gap: 2px; }
+  .pz-drum .win { height: 80px; }
+  .pz-drum .win b { font-size: 42px; }
+  .pz-drum button { height: 38px; }
+}
+@media (max-height: 500px) {
+  /* «тогда и сейчас»: картинка по высоте экрана, метки на месте */
+  .pz-room { height: calc(100vh - 150px); width: auto; max-width: 100%; margin: 0 auto; }
+  @supports (height: 100dvh) { .pz-room { height: calc(100dvh - 150px); } }
+}
+@media (max-height: 500px) {
+  .pz-b:has(.pz-room) { display: grid; grid-template-columns: minmax(150px, 1fr) auto; column-gap: 14px; align-items: center; }
+  .pz-b:has(.pz-room) .pz-tip { grid-column: 1; grid-row: 1; margin: 0; }
+  .pz-b:has(.pz-room) .pz-cnt { grid-column: 1; grid-row: 2; align-self: start; }
+  .pz-b:has(.pz-room) .pz-room { grid-column: 2; grid-row: 1 / span 2; height: calc(100vh - 170px); }
+  @supports (height: 100dvh) { .pz-b:has(.pz-room) .pz-room { height: calc(100dvh - 170px); } }
+  .pz-spot span { font-size: 10.5px; }
+}
+@media (max-height: 500px) and (min-width: 700px) { .pz { width: min(700px, 100%); gap: 6px; } }
+@media (max-height: 500px) {
+  .pz-contour { height: 84px !important; }
+  .pz-turn .nr-btn { min-height: 42px; }
+}
+@media (max-height: 500px) { .pz-turn > :not(.nr-btn) { transform: scale(0.85); margin: -6px 0; } .pz-wheel { padding: 6px 10px; } }
+@media (max-height: 500px) {
+  .pz-b:has(.pz-sh) { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: center; }
+  .pz-b:has(.pz-sh) > :not(.pz-sh) { grid-column: 1; }
+  .pz-b:has(.pz-sh) .pz-sh { grid-column: 2; grid-row: 1 / span 4; width: calc(100vh - 168px); }
+  @supports (height: 100dvh) { .pz-b:has(.pz-sh) .pz-sh { width: calc(100dvh - 168px); } }
+}
+@media (max-height: 500px) {
+  /* «Чёрный лёд»: текст | сетка | стрелки — всё в одном экране */
+  .pz-b:has(.pz-net) { display: grid; grid-template-columns: 1fr auto auto; column-gap: 12px; align-items: center; }
+  .pz-b:has(.pz-net) > .pz-tip, .pz-b:has(.pz-net) > .pz-sub { grid-column: 1; }
+  .pz-b:has(.pz-net) .pz-net { grid-column: 2; grid-row: 1 / span 3; width: calc(100vh - 168px); gap: 3px; padding: 5px; }
+  @supports (height: 100dvh) { .pz-b:has(.pz-net) .pz-net { width: calc(100dvh - 168px); } }
+  .pz-b:has(.pz-net) .pz-pad { grid-column: 3; grid-row: 1 / span 3; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); width: 150px; }
+}
+@media (max-height: 500px) {
+  /* доска улик на телефоне: карточки мельче — в ряд 6-7 штук */
+  .bd-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .bd-card { gap: 4px; }
+  .bd-card b { font-size: 11.5px; line-height: 1.2; }
+  .bd-card small { font-size: 10.5px; }
+}
+/* Главное меню на горизонтальном телефоне: слева логотип и «Открыть дело», справа главы — всё в одном экране */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .ph-menu .nr-ttl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); column-gap: 18px; align-items: end; max-height: 100%; overflow-y: auto; padding-top: 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ph-menu .nr-ttl > * { grid-column: 1; }
+  .ph-menu .nr-ttl > .nr-chaps { grid-column: 2; grid-row: 1 / span 5; align-self: end; margin: 0; max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ph-menu .nr-ttl > .nr-chaps .nr-chap-b { max-width: none; padding: 7px 10px; }
+  .ph-menu .nr-ttl > .nr-chaps .nr-chap-b b { font-size: 13px; }
+  .ph-menu .nr-ttl > .dim { grid-column: 1 / -1; font-size: 12px; margin: 2px 0 0; }
+  .ph-menu .nr-cover img.nr-logo { width: auto; height: 78px; max-width: 100%; margin: 2px 0; object-fit: contain; object-position: left; }
+  .ph-menu .nr-ttl h2 { font-size: 16px; }
+  .ph-menu .nr-ttl p { font-size: 13px; }
+  .ph-menu .nr-ttl .nr-btn.big { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+}

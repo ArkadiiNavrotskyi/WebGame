@@ -360,7 +360,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         case 'clue': {
           const c = this.C.clues[e.id];
           if (e.by === this.role) { this.toast(`${this.clueIc(e.id)}Улика: <b>${esc(c.t)}</b>`); NSFX.play('chime'); }
-          else this.toast(`${this.clueIc(e.id)}${this.nm(e.by)} нашёл(ла): <b>${esc(c.t)}</b>`);
+          else this.toast(`${this.clueIc(e.id)}${this.nm(e.by)} ${this.sx(e.by, 'нашёл', 'нашла')}: <b>${esc(c.t)}</b>`);
           this.pulse('#nrBoard'); break;
         }
         case 'insp': {
@@ -641,7 +641,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       }
       const fresh = this.logN > 0 || Dl.log.length <= 3;
       for (; this.logN < Dl.log.length; this.logN++) {
-        const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh));
+        const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh, this.logN, Dl.log));
         if (fresh && this.room && (e.s === 'det' || e.s === 'emp')) this.room.talk(e.s, 2.6);
         const vk = `${Dl.k}:${this.logN}`; // каждая строка разговора звучит один раз, даже если окно перерисовали
         if (fresh && e.n && e.t && !(this._voSaid = this._voSaid || new Set()).has(vk)) { this._voSaid.add(vk); this._dlgVo = `d_${Dl.npc}_${e.n}`; }
@@ -663,9 +663,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (!force && innerHeight < 520) return; // пока печатается — не уводим реплику вниз
       if (force || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140) sc.scrollTop = sc.scrollHeight;
     }
-    logLine(e, anim) {
+    sx(r, m, f) { return r === 'emp' ? f : m; } // Хейм — он, Марина — она
+    logLine(e, anim, i, all) {
       const P = this.C.people;
       if (e.s === 'v') {
+        // подсказка про мысль напарника — один раз за разговор, без повторов
+        if (e.r !== this.role && all && all.slice(0, i).some((x) => x.s === 'v' && x.r === e.r)) return h('<div class="nr-l vo other" hidden></div>');
         if (e.r !== this.role) return h(`<div class="nr-l vo other"><i>${this.nm(e.r)}: внутренний голос что-то шепнул — спроси!</i></div>`);
         const E = e.e && EMO[e.e];
         const d = h(`<div class="nr-l vo${E ? ' emo' : ''}" style="--sk:${SKC[e.sk] || '#fff'}${E ? `;--ec:${E[1]}` : ''}">${E ? `<figure class="nr-emo">${ART.has('emo_' + e.e) ? `<img src="${ART.url('emo_' + e.e)}" alt="">` : '<i></i>'}<figcaption>${E[0]}</figcaption></figure>` : ''}<div><b>${esc(e.sk)}</b> — <span></span></div></div>`);
@@ -753,11 +756,14 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       const box = this.q('.nr-cmap'), inn = $('.cm-in', box), img = $('img', inn);
       if (!img.src) img.src = ART.url(M.img);
       const fit = () => { const W = box.clientWidth, H = box.clientHeight, ar = M.w / M.h, w = Math.max(W, H * ar), h = w / ar; inn.style.width = `${w}px`; inn.style.height = `${h}px`; inn.style.top = `${Math.min(0, (H - h) / 2)}px`; };
-      fit(); if (!this._cmapRs) { this._cmapRs = () => this.S && this.S.ph === 'map' && fit(); addEventListener('resize', this._cmapRs); }
+      fit(); if (!this._cmapRs) { this._cmapRs = () => { if (this.S && this.S.ph === 'map') { fit(); this._cmapPl && this._cmapPl(); } }; addEventListener('resize', this._cmapRs); }
       $('.cm-pins', inn).innerHTML = C.map.map((id) => {
         const P = C.locs[id], op = P.open(S.F), [x, y] = M.pins[id];
         return `<button class="cm-pin${op ? '' : ' locked'}${id === this.sel ? ' sel' : ''}${id === cur ? ' here' : ''}" data-id="${id}" style="left:${(x / M.w) * 100}%;top:${(y / M.h) * 100}%;--c:${P.c}"><i></i><span><b>${op ? esc(P.n) : '???'}</b><small>${op ? (id === cur ? 'вы здесь' : esc(P.sub)) : 'ещё не известно'}</small></span></button>`;
       }).join('');
+      // метки не залезают под заголовок и нижнюю панель (на горизонтальном телефоне карта обрезана сверху и снизу)
+      const place = () => { const H = box.clientHeight, t = parseFloat(inn.style.top) || 0, h = inn.offsetHeight, lo = 86, hi = H - (H < 500 ? 150 : 190); inn.querySelectorAll('.cm-pin').forEach((b) => { const [, y] = M.pins[b.dataset.id], sy = t + (y / M.h) * h; b.style.top = `${Math.max(lo, Math.min(hi, sy)) - t}px`; }); };
+      place(); this._cmapPl = place;
       inn.querySelectorAll('.cm-pin').forEach((b) => (b.onclick = () => { if (b.classList.contains('locked')) { NSFX.play('fail'); this.toast('Сюда пока нет зацепок.'); return; } NSFX.play('pop'); if (this.sel === b.dataset.id && b.dataset.id !== cur) { this.ask('go', { loc: this.sel }); return; } this.sel = b.dataset.id; this.renderMapUI(); }));
       // на телефоне — прокрутить к выбранному месту
       const k = this.sel + ':' + box.clientWidth; if (this._cmapK !== k) { this._cmapK = k; const [x] = M.pins[this.sel]; box.scrollLeft = (x / M.w) * inn.offsetWidth - box.clientWidth / 2; }
@@ -816,7 +822,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           ${S.F[E.gate || 'boxOpen'] ? (both
             ? `<div class="nr-reveal"><div><small>${this.nm('det')}</small><b>${esc(pick(S.end.v.det).t)}</b></div><div><small>${this.nm('emp')}</small><b>${esc(pick(S.end.v.emp).t)}</b></div></div><p class="dim">${S.end.split ? esc(E.split || '') : 'Вы выбрали одно и то же.'}</p>`
             : `<div class="nr-votes">${E.opts.map((o) => `<button class="nr-vote${mine === o.id ? ' mine' : ''}" data-v="${o.id}"${mine ? ' disabled' : ''}><b>${esc(o.t)}</b><span>${esc(o.d)}</span><small>${mine === o.id ? 'твой выбор' : ''}</small></button>`).join('')}</div>
-              <p class="dim">${mine ? `Ждём: ${this.nm(this.other)} ещё решает…` : theirs ? `${this.nm(this.other)} уже выбрал(а). Что — узнаешь, когда решишь сам(а).` : 'Не показывайте друг другу экран. Выбор откроется, когда решите оба.'}</p>`)
+              <p class="dim">${mine ? `Ждём: ${this.nm(this.other)} ещё решает…` : theirs ? `${this.nm(this.other)} уже ${this.sx(this.other, 'выбрал', 'выбрала')}. Что — узнаешь, когда решишь ${this.sx(this.role, 'сам', 'сама')}.` : 'Не показывайте друг другу экран. Выбор откроется, когда решите оба.'}</p>`)
           : `<p class="dim">${esc(E.noBox)}</p><button class="nr-btn" data-v="none">Дальше</button>`}</div></div>`;
         box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { NSFX.play('pop'); this.ask('vote', { v: b.dataset.v }); }));
       } else if (S.ph === 'end') {
@@ -935,7 +941,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const ids = S.Co.filter((id) => flt === 'all' || this.clueKind(id) === flt);
         body = `<div class="bd-chips"><button data-f="all" class="${flt === 'all' ? 'on' : ''}">Все <i>${S.Co.length}</i></button>${Object.entries(KD).map(([k, d]) => { const n = S.Co.filter((id) => this.clueKind(id) === k).length; return `<button data-f="${k}" class="${flt === k ? 'on' : ''}" style="--kc:${d[3]}"><span style="background-image:${img(d[2])}"></span>${d[0]} <i>${n}</i></button>`; }).join('')}</div>
           <div class="bd-grid">${ids.map((id) => { const c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k];
-            return `<button class="bd-card ${k}" data-c="${id}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em${ART.has('c_' + id) ? ' it' : ''}" style="background-image:${ART.has('c_' + id) ? img('c_' + id) : img(d[2])}"></span><b>${esc(c.t)}</b><small>${by === role ? 'нашёл(ла) ты' : this.nm(by)}</small></button>`; }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>'}</div>`;
+            return `<button class="bd-card ${k}" data-c="${id}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em${ART.has('c_' + id) ? ' it' : ''}" style="background-image:${ART.has('c_' + id) ? img('c_' + id) : img(d[2])}"></span><b>${esc(c.t)}</b><small>${by === role ? this.sx(role, 'нашёл ты', 'нашла ты') : this.nm(by)}</small></button>`; }).join('') || '<p class="dim">Пока пусто. Осматривайте сцены и говорите с людьми.</p>'}</div>`;
       } else if (tab === 'ded') {
         body = `<div class="bd-ded">${C.deductions.map((D, n) => {
           const st = S.D[D.id] || {}, ready = this.has(D.need);
@@ -967,7 +973,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       box.querySelectorAll('[data-c]').forEach((x) => (x.onclick = () => {
         NSFX.play('card'); const id = x.dataset.c, c = C.clues[id], by = S.C[id], k = this.clueKind(id), d = KD[k], F = $('.bd-full', B);
         F.innerHTML = `<div class="bd-big ${k}" style="--kc:${d[3]};--fr:${img(d[1])}"><span class="em${ART.has('c_' + id) ? ' it' : ''}" style="background-image:${ART.has('c_' + id) ? img('c_' + id) : img(d[2])}"></span><small>${d[0]}</small><b>${esc(c.t)}</b>
-          <p>${by === role ? esc(this.fill(c.d)) : `<i>Эту улику нашёл(ла) ${this.nm(by)}. Подробности — у напарника: спроси голосом.</i>`}</p><button class="nr-btn ghost">Закрыть</button></div>`;
+          <p>${by === role ? esc(this.fill(c.d)) : `<i>Эту улику ${this.sx(by, 'нашёл', 'нашла')} ${this.nm(by)}. Подробности — у напарника: спроси голосом.</i>`}</p><button class="nr-btn ghost">Закрыть</button></div>`;
         F.classList.add('on'); F.onclick = (e) => { if (e.target === F || e.target.tagName === 'BUTTON') { F.classList.remove('on'); F.innerHTML = ''; } };
       }));
     }
