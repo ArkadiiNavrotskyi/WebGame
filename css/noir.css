@@ -421,3 +421,62 @@
 .nr-chap { margin-bottom: 8px; }
 .nr-chap small { display: block; font: 600 13px var(--nr-ui); letter-spacing: 0.3em; text-transform: uppercase; color: #9fe9ff; }
 .nr-chap b { font: 400 clamp(28px, 5vw, 46px)/1.1 var(--nr-title); color: #fff; text-shadow: 0 0 18px #ff3fa8, 0 0 40px #ff3fa8; }
+
+/* ---------- Диалог v2: журнал в духе нуарных RPG + материал. Одна лента: реплики, проверка и варианты листаются вместе ---------- */
+.nr-dlg { --paper: #e9e1cf; background: linear-gradient(90deg, rgba(10, 9, 14, 0.55), rgba(12, 11, 16, 0.97) 9%), radial-gradient(120% 60% at 100% 0%, rgba(255, 211, 107, 0.05), transparent 60%); padding-left: 30px; }
+.nr-dp { gap: 14px; padding: 4px 0 12px; border-bottom: 0; position: relative; }
+.nr-dp::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--npc), transparent 80%); opacity: 0.5; }
+.nr-dp img { border-radius: 12px; border-width: 1px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 18px color-mix(in srgb, var(--npc) 35%, transparent); }
+.nr-dp b { letter-spacing: 0.06em; }
+.nr-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px 8px 0 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; -webkit-mask-image: linear-gradient(180deg, transparent, #000 18px); mask-image: linear-gradient(180deg, transparent, #000 18px); }
+.nr-scroll .nr-log { flex: none; overflow: visible; padding: 0; }
+.nr-l { font: 18px/1.58 'PT Serif', Georgia, serif; color: var(--paper); margin: 0 0 15px; animation: nrLine 0.35s ease-out; }
+@keyframes nrLine { from { opacity: 0; transform: translateY(6px); } }
+.nr-l b { font: 700 14.5px/1 var(--nr-ui); letter-spacing: 0.07em; }
+.nr-l.me { color: #b9b2c9; }
+.nr-l.vo { font-style: normal; color: #efe7d6; border-left: 2px solid var(--sk, #fff); padding-left: 12px; }
+.nr-l.vo b { color: var(--sk); }
+.nr-l.vo.other { border-left-color: rgba(255, 255, 255, 0.2); color: #8f8aa8; font: italic 15.5px/1.5 'PT Serif', serif; }
+.nr-l.emo { display: flex; gap: 12px; align-items: flex-start; border-left: 0; padding-left: 0; }
+.nr-emo { flex: none; width: 66px; margin: 2px 0 0; text-align: center; }
+.nr-emo img, .nr-emo i { display: block; width: 66px; height: 66px; border-radius: 16px; object-fit: cover; border: 1px solid color-mix(in srgb, var(--ec) 60%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--ec) 40%, transparent), 0 6px 16px rgba(0, 0, 0, 0.5); animation: nrEmo 2.6s ease-in-out infinite; }
+.nr-emo i { background: radial-gradient(circle at 50% 50%, #fff 0, var(--ec) 18%, color-mix(in srgb, var(--ec) 30%, transparent) 46%, transparent 72%), #0b0a12; }
+.nr-emo figcaption { margin-top: 5px; font: 700 10.5px/1.1 var(--nr-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ec); text-shadow: 0 0 8px var(--ec); }
+@keyframes nrEmo { 50% { transform: scale(1.05); box-shadow: 0 0 34px color-mix(in srgb, var(--ec) 65%, transparent), 0 6px 16px rgba(0, 0, 0, 0.5); } }
+.nr-l.ck { font: 15px/1.4 var(--nr-ui); background: none; padding: 0; color: #a9a3c0; }
+.nr-l.ck em { font-style: normal; font-weight: 700; } .nr-l.ck.ok em { color: #7dffb5; } .nr-l.ck.no em { color: #ff7a8a; }
+.nr-l.ck small { opacity: 0.6; margin-left: 4px; }
+.nr-scroll .nr-opts { max-height: none; overflow: visible; border-top: 0; gap: 8px; padding: 6px 0 0; }
+.nr-opt { align-items: flex-start; gap: 12px; font: 17.5px/1.45 'PT Serif', Georgia, serif; color: #f6ead0; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px; padding: 12px 14px; min-height: 54px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transition: background 0.15s, transform 0.1s, border-color 0.15s; -webkit-tap-highlight-color: transparent; }
+.nr-opt:hover { background: rgba(255, 211, 107, 0.09); border-color: rgba(255, 211, 107, 0.3); }
+.nr-opt:active { transform: scale(0.985); background: rgba(255, 211, 107, 0.16); }
+.nr-opt .n { flex: none; min-width: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #b8303e; color: #fff; font: 700 14px/1 var(--nr-ui); margin-top: 1px; box-shadow: 0 2px 6px rgba(184, 48, 62, 0.5); }
+.nr-opt .t { flex: 1; }
+.nr-opt em { font: 700 13.5px var(--nr-ui); letter-spacing: 0.03em; }
+.nr-opt.ck { border-left: 3px solid var(--sk); }
+.nr-opt.theirs { opacity: 0.5; } .nr-opt.theirs .n { background: #4a4660; box-shadow: none; }
+.nr-opt.end { color: #c9c2d8; } .nr-opt.end .n { background: #3b3850; box-shadow: none; }
+.nr-opt small { display: block; font: 600 12.5px var(--nr-ui); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 3px; }
+.nr-scroll .nr-chk.on { margin: 0 0 10px; border-radius: 16px; }
+.nr-pad { height: 10px; }
+.nr-grab { display: none; }
+@media (max-height: 520px) {
+  .nr-l { font-size: 16.5px; margin-bottom: 11px; }
+  .nr-opt { font-size: 16px; padding: 9px 12px; min-height: 46px; }
+  .nr-emo, .nr-emo img, .nr-emo i { width: 50px; } .nr-emo img, .nr-emo i { height: 50px; border-radius: 12px; }
+  .nr-dlg { padding-left: 18px; }
+}
+/* телефон вертикально: шторка снизу, ручкой сворачивается, чтобы видеть сцену */
+@media (max-width: 700px) and (orientation: portrait) {
+  .nr-dlg { height: 72%; border-radius: 22px 22px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 0 max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: rgba(12, 11, 16, 0.97); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6); transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); animation: nrUp 0.35s ease-out; }
+  @keyframes nrUp { from { transform: translateY(40px); opacity: 0; } }
+  .nr-dlg.min { height: 34%; }
+  .nr-grab { display: block; flex: none; height: 26px; width: 100%; background: none; border: 0; padding: 0; cursor: pointer; }
+  .nr-grab i { display: block; width: 46px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); margin: 10px auto 0; }
+  .nr-dp { padding: 0 0 10px; }
+  .nr-dp img { width: 44px; height: 58px; border-radius: 10px; }
+  .nr-dp b { font-size: 16px; } .nr-dp span { font-size: 13.5px; }
+  .nr-l { font-size: 17px; }
+  .nr-opt { font-size: 16.5px; }
+  .nr-emo, .nr-emo img, .nr-emo i { width: 54px; } .nr-emo img, .nr-emo i { height: 54px; }
+}

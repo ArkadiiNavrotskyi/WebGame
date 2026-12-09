@@ -15,6 +15,29 @@
     emp: { power: 'Нейроэхо', what: 'Слышит то, что оставили люди: страх, ложь, эхо чувств в комнате. Чувствует, кто врёт.', play: 'Слушает эхо комнат, ловит ложь в диалогах, утешает и раскрывает.' },
   };
   const SKC = { 'ЛОГИКА': '#5ee7ff', 'ВОСПРИЯТИЕ': '#8fb6ff', 'НАПОР': '#ff9a5e', 'ЭМПАТИЯ': '#ff5ec8', 'ИНТУИЦИЯ': '#b48cff', 'ОБАЯНИЕ': '#ffd36b' };
+  // эмоции, которые слышит нейроэмпат: название, цвет; картинка emo_<ключ> из GPT, если есть
+  const EMO = { grief: ['Горе', '#7fa8ff'], guilt: ['Вина', '#b48cff'], fear: ['Страх', '#ff6b6b'], emptiness: ['Пустота', '#b8c4d8'], insight: ['Видение', '#5ee7ff'], hope: ['Надежда', '#ffd36b'], sadness: ['Грусть', '#8fb6ff'], lie: ['Ложь', '#ff9a5e'], leash: ['Власть', '#d45eff'], horror: ['Ужас', '#ff4f7a'], doubt: ['Сомнение', '#a9a3c0'], relief: ['Облегчение', '#7dffb5'], panic: ['Паника', '#ff5e5e'], crack: ['Трещина', '#ffb35e'], delusion: ['Самообман', '#e05ab0'], love: ['Нежность', '#ff8ac8'] };
+  const emoSnd = (k) => {
+    const T = (f, d, o) => SFX.tone(f, d, o), N = (d, o) => SFX.noise(d, o);
+    switch (k) {
+      case 'fear': T(62, 0.14, { vol: 0.45 }); T(58, 0.16, { vol: 0.35, when: 0.24 }); break;
+      case 'panic': for (let i = 0; i < 4; i++) T(64, 0.1, { vol: 0.4, when: i * 0.17 }); break;
+      case 'grief': T(196, 1.4, { vol: 0.1, attack: 0.3 }); T(233, 1.4, { vol: 0.07, attack: 0.4 }); break;
+      case 'guilt': T(147, 1.2, { vol: 0.1, attack: 0.3 }); T(156, 1.2, { vol: 0.07, attack: 0.3 }); break;
+      case 'emptiness': N(1.6, { vol: 0.05, freq: 3000, type: 'highpass' }); T(1320, 1.4, { vol: 0.025, attack: 0.5 }); break;
+      case 'insight': SFX.play('magic'); break;
+      case 'hope': SFX.play('chime'); break;
+      case 'sadness': T(330, 1.1, { vol: 0.1, slide: 0.8, attack: 0.2 }); break;
+      case 'lie': T(440, 0.7, { type: 'triangle', vol: 0.08 }); T(466, 0.7, { type: 'triangle', vol: 0.08 }); break;
+      case 'leash': T(98, 0.6, { type: 'sawtooth', vol: 0.05 }); T(104, 0.6, { type: 'sawtooth', vol: 0.04 }); break;
+      case 'horror': N(1.2, { vol: 0.12, freq: 400, sweep: 4 }); T(92, 1.2, { vol: 0.12 }); break;
+      case 'doubt': T(392, 0.3, { vol: 0.08 }); T(370, 0.5, { vol: 0.08, when: 0.3 }); break;
+      case 'relief': T(523, 0.5, { vol: 0.08 }); T(659, 0.8, { vol: 0.08, when: 0.2 }); break;
+      case 'crack': N(0.25, { vol: 0.25, freq: 2500, type: 'highpass' }); break;
+      case 'delusion': T(600, 1, { vol: 0.06, slide: 1.5 }); T(606, 1, { vol: 0.06, slide: 1.5 }); break;
+      case 'love': T(523, 0.9, { vol: 0.06, attack: 0.2 }); T(659, 0.9, { vol: 0.06, attack: 0.2, when: 0.15 }); T(784, 1, { vol: 0.05, attack: 0.2, when: 0.3 }); break;
+    }
+  };
   const DIFF = (dc) => (dc <= 7 ? 'Легко' : dc <= 8 ? 'Средне' : dc <= 9 ? 'Непросто' : dc <= 10 ? 'Сложно' : 'Очень сложно');
   // шанс 2d6 + бонус ≥ dc; 12 — всегда успех, 2 — всегда провал
   const chance = (need) => { let ok = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const s = a + b; if (s === 12 || (s !== 2 && s >= need)) ok++; } return Math.round((ok / 36) * 100); };
@@ -271,7 +294,7 @@
       const D = this.C.dlg[Dl.npc], N = D[id]; if (!N) { S.dlg = null; return; }
       Dl.node = id;
       Dl.log.push({ s: N.s, t: N.t });
-      (N.v || []).forEach(([r, sk, t]) => Dl.log.push({ s: 'v', r, sk, t }));
+      (N.v || []).forEach(([r, sk, t, e]) => Dl.log.push(e ? { s: 'v', r, sk, t, e } : { s: 'v', r, sk, t }));
       if (N.clue) this.addClue(N.clue, by || (N.v && N.v[0] ? N.v[0][0] : this.role));
       if (N.set) [].concat(N.set).forEach((f) => (S.F[f] = 1));
     }
@@ -306,7 +329,7 @@
         }
         case 'insp': {
           const H = this.C.locs[e.loc].hot.find((x) => x.id === e.id);
-          if (me) { SFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); }
+          if (me) { SFX.play(e.r === 'det' ? 'tick' : 'magic'); this.showNote(e.loc, e.id); if (H.id === 'diary') this.voice(`diary_${H.set}`); }
           else this.toast(`${ROLE[e.r].ic} ${this.nm(e.r)} осматривает: «${esc(H.t)}»`);
           break;
         }
@@ -334,7 +357,7 @@
         </div>
         <img class="nr-bigp" alt="">
         <div class="nr-role"></div>
-        <div class="nr-dlg"><div class="nr-dp"><img alt=""><div><b></b><span></span></div></div><div class="nr-log"></div><div class="nr-chk"></div><div class="nr-opts"></div></div>
+        <div class="nr-dlg"><button class="nr-grab" aria-label="Свернуть"><i></i></button><div class="nr-dp"><img alt=""><div><b></b><span></span></div></div><div class="nr-scroll"><div class="nr-log"></div><div class="nr-chk"></div><div class="nr-opts"></div><div class="nr-pad"></div></div></div>
         <div class="nr-mapui"><div class="nr-mapsel"></div><div class="nr-places"></div></div>
         <div class="nr-ov"></div>
         <div class="nr-note"></div>
@@ -534,7 +557,8 @@
       if (!Dl || S.ph !== 'scene') { this._dlgKey = null; return; }
       const P = this.C.people[Dl.npc === 'final' ? 'mark' : Dl.npc], log = this.q('.nr-log');
       if (this._dlgKey !== Dl.k) {
-        this._dlgKey = Dl.k; this.logN = 0; log.innerHTML = ''; this.skipType();
+        this._dlgKey = Dl.k; this.logN = 0; log.innerHTML = ''; this.skipType(); box.classList.remove('min');
+        const gb = $('.nr-grab', box); if (!gb.onclick) gb.onclick = () => { SFX.play('click'); box.classList.toggle('min'); };
         $('.nr-dp img', box).src = ART.url(P.p); const bp = this.q('.nr-bigp'); bp.classList.remove('in'); bp.onload = () => bp.classList.add('in'); bp.src = ART.url(P.p); $('.nr-dp b', box).textContent = P.n; $('.nr-dp span', box).textContent = P.sub || '';
         box.style.setProperty('--npc', P.c);
       }
@@ -543,16 +567,22 @@
         const e = Dl.log[this.logN]; log.appendChild(this.logLine(e, fresh));
         if (fresh && this.room && (e.s === 'det' || e.s === 'emp')) this.room.talk(e.s, 2.6);
       }
-      log.scrollTop = log.scrollHeight;
-      this.renderChk(); this.renderOpts();
+      this.renderChk(); this.renderOpts(); this.dlgDown(true);
+    }
+    // лента диалога прокручивается вниз, пока игрок сам не листнул вверх
+    dlgDown(force) {
+      const sc = this.q('.nr-scroll'); if (!sc) return;
+      if (force || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140) sc.scrollTop = sc.scrollHeight;
     }
     logLine(e, anim) {
       const P = this.C.people;
       if (e.s === 'v') {
         if (e.r !== this.role) return h(`<div class="nr-l vo other"><i>${this.nm(e.r)}: внутренний голос что-то шепнул — спроси!</i></div>`);
-        const d = h(`<div class="nr-l vo"><b style="color:${SKC[e.sk]}">${esc(e.sk)}</b> — <span></span></div>`); this.type($('span', d), this.fill(e.t), anim); return d;
+        const E = e.e && EMO[e.e];
+        const d = h(`<div class="nr-l vo${E ? ' emo' : ''}" style="--sk:${SKC[e.sk] || '#fff'}${E ? `;--ec:${E[1]}` : ''}">${E ? `<figure class="nr-emo">${ART.has('emo_' + e.e) ? `<img src="${ART.url('emo_' + e.e)}" alt="">` : '<i></i>'}<figcaption>${E[0]}</figcaption></figure>` : ''}<div><b>${esc(e.sk)}</b> — <span></span></div></div>`);
+        this.type($('span', d), this.fill(e.t), anim); if (E && anim) setTimeout(() => emoSnd(e.e), 150); return d;
       }
-      if (e.s === 'chk') return h(`<div class="nr-l ck ${e.ok ? 'ok' : 'no'}">${esc(e.sk)} · ${DIFF(e.dc)} ${e.dc}: <b>${e.tot} — ${e.ok ? 'УСПЕХ' : 'ПРОВАЛ'}</b></div>`);
+      if (e.s === 'chk') return h(`<div class="nr-l ck ${e.ok ? 'ok' : 'no'}"><b style="color:${SKC[e.sk] || '#fff'}">${esc(e.sk)}</b> <em>[${DIFF(e.dc)}: ${e.ok ? 'Успех' : 'Провал'}]</em> <small>${e.tot} против ${e.dc}</small></div>`);
       if (e.s === 'det' || e.s === 'emp') return h(`<div class="nr-l me"><b style="color:${ROLE[e.s].c}">${this.nm(e.s).toUpperCase()}</b> — ${esc(this.fill(e.t))}</div>`);
       const p = P[e.s] || P.n;
       const d = h(`<div class="nr-l"><b style="color:${p.c}">${esc(p.n).toUpperCase()}</b>${p.n ? ' — ' : ''}<span></span></div>`);
@@ -592,7 +622,7 @@
         const mine = !o.r || o.r === this.role;
         const tag = o.ck ? `<em style="color:${SKC[o.ck[0]]}">[${esc(o.ck[0])} · ${DIFF(o.ck[1])}]</em> ` : '';
         const who = '';
-        return `<button class="nr-opt${mine ? '' : ' theirs'}${o.end ? ' end' : ''}" data-i="${o.i}"><span class="n">${n + 1}.</span>${who}<span>${tag}${esc(this.fill(o.t))}${mine ? '' : ` <small>— только ${ROLE[o.r].n.toLowerCase()}</small>`}</span></button>`;
+        return `<button class="nr-opt${mine ? '' : ' theirs'}${o.end ? ' end' : ''}${o.ck ? ' ck' : ''}" data-i="${o.i}"${o.ck ? ` style="--sk:${SKC[o.ck[0]]}"` : ''}><span class="n">${n + 1}</span>${who}<span class="t">${tag}${esc(this.fill(o.t))}${mine ? '' : ` <small>только ${ROLE[o.r].n.toLowerCase()}</small>`}</span></button>`;
       }).join('');
       box.querySelectorAll('.nr-opt').forEach((b) => (b.onclick = () => {
         if (b.classList.contains('theirs')) { SFX.play('fail'); this.toast(`Этот вариант выбирает ${this.nm(this.other)}`); return; }
@@ -635,6 +665,7 @@
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
         $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('intro', { i: S.intro }); };
+        this.voice(`intro${S.intro}`);
       } else if (S.ph === 'inter' && S.it) {
         const I = C.inter[S.it.id], [img, text] = I.slides[S.it.i], last = S.it.i === I.slides.length - 1;
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap">${S.it.i === 0 ? `<div class="nr-chap"><small>${esc(I.n)}</small><b>${esc(I.t)}</b></div>` : ''}<p></p><button class="nr-btn" id="nrNext">${last ? esc(I.go || 'Продолжить') : 'Дальше'}</button></div></div>`;
@@ -642,6 +673,7 @@
         clearInterval(this._iv); this._iv = setInterval(() => { i += 2; p.textContent = full.slice(0, i); if (i >= full.length) clearInterval(this._iv); }, 28);
         $('.nr-slide', box).onclick = (e) => { if (e.target.id !== 'nrNext') { clearInterval(this._iv); p.textContent = full; } };
         $('#nrNext', box).onclick = () => { SFX.play('click'); this.ask('inter', { i: S.it.i }); };
+        this.voice(`${S.it.id}_${S.it.i}`);
       } else if (S.ph === 'ending') {
         const E = C.ending, mine = S.end.v[this.role], theirs = S.end.v[this.other];
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><p>${esc(E.q)}</p>
@@ -655,7 +687,7 @@
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(E.bg)}" alt=""><div class="nr-cap wide"><div class="nr-k">ДЕЛО №${C.num} ЗАКРЫТО</div><p>${esc(E.text[S.end.choice] || E.text.none)}</p>
           <div class="nr-stats"><span>Улик: <b>${nc}/${all}</b></span><span>Проверок: <b>${S.st.ok}/${S.st.rolls}</b></span><span>Выводов: <b>${C.deductions.length}/${C.deductions.length}</b></span><span>Дневник Лины: <b>${[1, 2, 3, 4, 5, 6].filter((i) => S.F[`pg${i}`]).length}/6</b></span></div>
           <p class="dim">${esc(E.after)}</p><div class="nr-row"><button class="nr-btn" id="nrAgain">Сыграть заново</button><button class="nr-btn ghost" id="nrHub">В хаб</button></div></div></div>`;
-        SFX.play('win');
+        SFX.play('win'); this.voice(`end_${E.text[S.end.choice] ? S.end.choice : 'none'}`);
         $('#nrAgain', box).onclick = () => this.ask('menu');
         $('#nrHub', box).onclick = () => this.ctx.exit();
       } else box.innerHTML = '';
@@ -819,6 +851,7 @@
       if (this.typing && this.typing.length) {
         const cur = this.typing[0]; cur.i += Math.max(1, Math.round(dt * 70)); cur.span.textContent = cur.text.slice(0, cur.i);
         if (cur.i >= cur.text.length) { this.typing.shift(); if (!this.typing.length) this.q('.nr-opts').classList.remove('wait'); }
+        this.dlgDown();
         const log = this.q('.nr-log'); log.scrollTop = log.scrollHeight;
       }
       if (!S) return;
@@ -896,13 +929,15 @@
           const mk = () => { const el = new Audio(); el.loop = true; el.preload = 'auto'; el.setAttribute('playsinline', ''); const g = ac.createGain(); g.gain.value = 0; ac.createMediaElementSource(el).connect(g); g.connect(bus); return { el, g }; };
           this.mus = { bus, ch: [mk(), mk()], cur: 0, track: null, want: false };
           // iPhone пускает звук только после касания: «разогреваем» оба плеера на первом нажатии
-          this._mu = () => { this.mus.ch.forEach((c, i) => { if (!c.el.src) return; const p = c.el.play(); if (p) p.catch(() => {}); if (i !== this.mus.cur) setTimeout(() => c.el.pause(), 60); }); };
+          this._mu = () => { const V = this.vo; if (V && V.pend && !SFX.muted) { V.pend = 0; V.on = 1; const q = V.el.play(); if (q) q.catch(() => (V.on = 0)); } this.mus.ch.forEach((c, i) => { if (!c.el.src) return; const p = c.el.play(); if (p) p.catch(() => {}); if (i !== this.mus.cur) setTimeout(() => c.el.pause(), 60); }); };
           addEventListener('pointerdown', this._mu);
         } catch (e) { this.mus = { off: 1 }; }
       }
       const M = this.mus; if (M.off) return;
-      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : 0.6, ac.currentTime, 0.3);
+      M.bus.gain.setTargetAtTime(SFX.muted ? 0 : this.vo && this.vo.on && !this.vo.el.paused ? 0.22 : 0.6, ac.currentTime, 0.3);
       if (this.amb) this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
+      if (this.vo && this.vo.on && SFX.muted) this.hush();
+      if (this.vo && this.vo.on && this.S && this.S.ph === 'scene' && /^(intro|ch)/.test(this.vo.id || '')) this.hush();
       const want = this.trackFor(this.S); if (!want || want === M.track) return;
       M.track = want; const old = M.ch[M.cur]; M.cur = 1 - M.cur; const nw = M.ch[M.cur];
       nw.el.src = `art/noir/audio/${want}.mp3?v=${CONFIG.version}`; nw.el.currentTime = 0; const p = nw.el.play(); if (p) p.catch(() => {});
@@ -910,12 +945,25 @@
       old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, 0.7);
       clearTimeout(old.t); old.t = setTimeout(() => { if (this.mus && this.mus.ch[this.mus.cur] !== old) old.el.pause(); }, 4000);
     }
+    // ================= Озвучка (Microsoft Edge TTS: Дмитрий — рассказчик, Светлана — Лина) =================
+    // музыка приглушается, пока звучит голос; новая реплика обрывает старую
+    voice(id) {
+      const ac = SFX.ac; if (!ac || !id) return;
+      try {
+        if (!this.vo) { const el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', ''); const g = ac.createGain(); g.gain.value = 1.4; ac.createMediaElementSource(el).connect(g); g.connect(SFX.master || ac.destination); this.vo = { el, g }; el.onended = () => (this.vo.on = 0); }
+        const V = this.vo; if (V.id === id && V.on) return;
+        V.id = id; V.el.pause(); if (SFX.muted) return;
+        V.el.src = `art/noir/voice/${id}.mp3?v=${CONFIG.version}`; V.on = 1; V.pend = 0; const p = V.el.play(); if (p) p.catch(() => { V.on = 0; V.pend = 1; });
+      } catch (e) {}
+    }
+    hush() { if (this.vo) { this.vo.el.pause(); this.vo.on = 0; this.vo.id = null; } }
     resync() { if (this.ctx.isHost && this.S) this.broadcast(); }
     destroy() {
       this.dead = true; clearInterval(this._iv);
       if (this.amb) { try { this.amb.out.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.2); this.amb.nodes.forEach((n) => n.stop(SFX.ac.currentTime + 1)); } catch (e) {} }
       if (this.mus && !this.mus.off) { try { this.mus.bus.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.3); const ch = this.mus.ch; setTimeout(() => ch.forEach((c) => { c.el.pause(); c.el.removeAttribute('src'); }), 1200); } catch (e) {} }
       if (this._mu) removeEventListener('pointerdown', this._mu);
+      if (this.vo) { this.vo.el.pause(); this.vo.el.removeAttribute('src'); }
       if (this._resize) removeEventListener('resize', this._resize);
       if (this._pm) { removeEventListener('pointermove', this._pm); removeEventListener('pointerup', this._pu); }
       const cv = this.ctx.canvas; cv.style.visibility = '';
