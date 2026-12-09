@@ -184,7 +184,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     fresh(cs = 'c1') { return { cs, done: Store.get('nrDone', {}), ph: 'menu', intro: 0, loc: (NOIR.cases[cs] && NOIR.cases[cs].start) || 'apt', F: {}, C: {}, Co: [], N: { det: [], emp: [] }, U: {}, I: {}, dlg: null, chk: null, D: {}, end: null, st: { rolls: 0, ok: 0 }, n: 0 }; }
 
     // ================= Хост =================
-    broadcast() { const S = this.S; S.n++; if (S.ph === 'end') { const d = Store.get('nrDone', {}); if (!d[S.cs]) { d[S.cs] = 1; Store.set('nrDone', d); } S.done = d; } this.ctx.send({ a: 'S', S }); if (S.ph !== 'menu') Store.set(saveKey(S.cs), S); this.apply(S); }
+    broadcast() { const S = this.S; S.n++; if (S.ph === 'end') { const d = Store.get('nrDone', {}); if (!d[S.cs]) { d[S.cs] = 1; Store.set('nrDone', d); } S.done = d; } this.ctx.send({ a: 'S', S }); if (S.ph !== 'menu' && S.ph !== 'lore') Store.set(saveKey(S.cs), S); this.apply(S); }
     ev(e) { this.ctx.send({ a: 'ev', e }); this.onEv(e); }
     ask(k, extra = {}) { const m = { a: 'act', r: this.role, k, ...extra }; if (this.ctx.isHost) this.act(m); else this.ctx.send(m); }
     onMsg(d) {
@@ -213,7 +213,10 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     act(m) {
       const S = this.S, C = this.C, r = m.r; if (!S) return;
       switch (m.k) {
-        case 'start': { const keep = this.S.n, cs = NOIR.cases[m.cs] ? m.cs : S.cs || 'c1'; this.S = this.fresh(cs); this.S.n = keep; this.S.ph = 'intro'; this.C = NOIR.cases[cs]; break; }
+        case 'start': { const keep = this.S.n, cs = NOIR.cases[m.cs] ? m.cs : S.cs || 'c1'; this.S = this.fresh(cs); this.S.n = keep; this.S.ph = 'intro'; this.C = NOIR.cases[cs]; if (NOIR.lore && this.C.lore && !m.noLore) { this.S.ph = 'lore'; this.S.lo = 0; this.S.loNext = 'intro'; } break; }
+        case 'lore': if (S.ph !== 'menu' || !NOIR.lore) return; S.ph = 'lore'; S.lo = 0; S.loNext = 'menu'; break;
+        case 'loreN': if (S.ph !== 'lore' || m.i !== S.lo) return; S.lo++; if (S.lo >= NOIR.lore.slides.length) { S.ph = S.loNext || 'menu'; S.lo = 0; } break;
+        case 'loreX': if (S.ph !== 'lore') return; S.ph = S.loNext || 'menu'; S.lo = 0; break;
         case 'case': { if (!NOIR.cases[m.cs] || (S.ph !== 'menu' && S.ph !== 'end')) return; const keep = S.n; this.S = this.fresh(m.cs); this.S.n = keep; this.C = NOIR.cases[m.cs]; break; }
         case 'cont': { const s = Store.get(saveKey(S.cs), null); if (s && s.ph && s.ph !== 'end') { s.n = S.n; s.chk = null; s.pz = null; this.S = s; } break; }
         case 'intro': if (S.ph !== 'intro' || m.i !== S.intro) return; S.intro++; if (S.intro >= C.intro.length) { S.ph = 'scene'; S.loc = C.start || 'apt'; this.chapter(C.firstCh || 'ch1'); } break;
@@ -737,7 +740,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     // ---------- Оверлеи: меню, вступление, финал ----------
     renderOv() {
       const S = this.S, C = this.C, box = this.q('.nr-ov');
-      const key = `${S.cs}:${S.ph}:${S.intro}:${S.it ? S.it.id + S.it.i : ''}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
+      const key = `${S.cs}:${S.ph}:${S.intro}:${S.lo || 0}:${S.it ? S.it.id + S.it.i : ''}:${S.ph === 'ending' ? JSON.stringify(S.end) : ''}:${this.artReady}`;
       if (this._ovKey === key) return; this._ovKey = key;
       if (S.ph === 'menu') {
         const sv = Store.get(saveKey(S.cs), null), can = sv && sv.ph && sv.ph !== 'end' && sv.ph !== 'menu';
@@ -749,6 +752,17 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         $('#nrStart', box).onclick = () => { NSFX.play('thunder'); this.ask('start'); };
         if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { NSFX.play('click'); this.ask('cont'); };
         box.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { NSFX.play('click'); this.ask('case', { cs: b.dataset.cs }); }));
+        box.querySelectorAll('[data-lore]').forEach((b) => (b.onclick = () => { NSFX.play('click'); this.ask('lore'); }));
+      } else if (S.ph === 'lore') {
+        const L = NOIR.lore.slides, i = Math.min(S.lo || 0, L.length - 1), sl = L[i], last = i === L.length - 1, img = ART.has(sl.img) ? sl.img : sl.fb;
+        box.innerHTML = `<div class="nr-slide nr-lore"><img src="${ART.url(img)}" alt=""><div class="nr-cap">${sl.part ? `<div class="nr-chap"><small>${esc(sl.part[0])}</small><b>${esc(sl.part[1])}</b></div>` : ''}<p></p>
+          <div class="nr-row lore-f"><button class="nr-btn" id="nrNext">${last ? (S.loNext === 'intro' ? 'К делу' : 'В меню') : 'Дальше'}</button><button class="nr-btn ghost" id="nrSkip">Пропустить</button><span class="lore-n">${i + 1} / ${L.length}</span></div></div></div>`;
+        const p = $('p', box), full = this.fill(sl.text); let k = 0;
+        clearInterval(this._iv); this._iv = setInterval(() => { k += 2; p.textContent = full.slice(0, k); if (k >= full.length) clearInterval(this._iv); }, 24);
+        $('.nr-slide', box).onclick = (e) => { if (e.target.tagName !== 'BUTTON') { clearInterval(this._iv); p.textContent = full; } };
+        $('#nrNext', box).onclick = () => { NSFX.play('click'); this.ask('loreN', { i }); };
+        $('#nrSkip', box).onclick = () => { NSFX.play('click'); this.ask('loreX'); };
+        if (last) Store.set('nrLoreSeen', 1);
       } else if (S.ph === 'intro') {
         const [img, text] = C.intro[S.intro];
         box.innerHTML = `<div class="nr-slide"><img src="${ART.url(img)}" alt=""><div class="nr-cap"><p></p><button class="nr-btn" id="nrNext">${S.intro === C.intro.length - 1 ? esc(C.introGo || 'Войти в квартиру') : 'Дальше'}</button></div></div>`;
@@ -800,7 +814,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
     caseNav() {
       const S = this.S, C = this.C, done = S.done || {}, list = Object.values(NOIR.cases).filter((c) => c.navT).sort((a, b) => a.ord - b.ord);
       if (list.length < 2) return '';
-      return `<div class="nr-chaps">${list.map((c) => `<button class="nr-chap-b${c === C ? ' on' : ''}" data-cs="${c.id}"${c === C ? ' disabled' : ''}><small>${esc(c.navK)}</small><b>${esc(c.navT)}</b><span>${done[c.id] ? 'пройдено' : c.prev && !done[c.prev] ? 'лучше после предыдущей' : c === C ? 'выбрано' : 'открыто'}</span></button>`).join('')}</div>`;
+      const seen = Store.get('nrLoreSeen', 0);
+      return `<div class="nr-chaps">${NOIR.lore ? `<button class="nr-chap-b lore" data-lore="1"><small>Пролог</small><b>${esc(NOIR.lore.title)}</b><span>${seen ? 'смотрели' : 'около 5 минут'}</span></button>` : ''}${list.map((c) => `<button class="nr-chap-b${c === C ? ' on' : ''}" data-cs="${c.id}"${c === C ? ' disabled' : ''}><small>${esc(c.navK)}</small><b>${esc(c.navT)}</b><span>${done[c.id] ? 'пройдено' : c.prev && !done[c.prev] ? 'лучше после предыдущей' : c === C ? 'выбрано' : 'открыто'}</span></button>`).join('')}</div>`;
     }
 
     // ---------- Финал: записки друг другу ----------

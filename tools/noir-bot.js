@@ -19,6 +19,7 @@ window.NoirBot = {
     for (let step = 0; step < maxSteps; step++) {
       const S = g.S; if (log) trail.push(`#${step} ${S.ph} ${S.loc} ${S.dlg ? S.dlg.npc + '.' + S.dlg.node : ''}`);
       if (S.ph === 'end') return { ok: true, steps: step, clues: `${Object.keys(S.C).length}/${Object.keys(C.clues).length}`, ded: Object.keys(S.D).filter((k) => S.D[k].done), choice: S.end && S.end.choice, rolls: S.st };
+      if (S.ph === 'lore') { A('det', 'loreX'); continue; }
       if (S.ph === 'intro') { A('det', 'intro', { i: S.intro }); continue; }
       if (S.ph === 'inter') { A('det', 'inter', { i: S.it.i }); continue; }
       if (S.ph === 'ending') {
