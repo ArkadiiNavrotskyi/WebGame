@@ -1167,7 +1167,10 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         // запись дождя (CC0, OpenGameArt): как загрузится — плавно заменяет синтезированный шум
         fetch(`art/noir/audio/a_rain.mp3?v=${CONFIG.version}`).then((x) => x.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((b) => {
           if (this.dead || !this.amb) return;
-          const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(out); src.start();
+          const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = ac.createGain(); g.gain.value = 0;
+          // в записи низкий рокот (почти половина громкости ниже 150 Гц) — срезаем, остаётся шелест дождя
+          const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; hp.Q.value = 0.5; const hp2 = ac.createBiquadFilter(); hp2.type = 'highpass'; hp2.frequency.value = 320; hp2.Q.value = 0.5;
+          src.connect(hp); hp.connect(hp2); hp2.connect(g); g.connect(out); src.start();
           g.gain.setTargetAtTime(0.12, ac.currentTime, 1.2); rg.gain.setTargetAtTime(0, ac.currentTime, 1.2); this.amb.nodes.push(src); this.amb.rain = g;
         }).catch(() => {});
       } catch (e) { this.amb = null; }
