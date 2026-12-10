@@ -356,8 +356,15 @@ const SFX = {
     }
   },
 };
-addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
-addEventListener('keydown', () => SFX.unlock(), { capture: true });
+// iPhone включает звук только внутри жеста (отпускание пальца, клик) и только если что-то реально прозвучало:
+// на каждом жесте, пока звук не заработал, проигрываем беззвучный кусочек (раньше это незаметно делали щелчки хаба)
+const sfxWake = () => {
+  SFX.unlock(); const ac = SFX.ac; if (!ac) return;
+  if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
+  if (SFX._woke && ac.state === 'running') return;
+  try { const b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(0); SFX._woke = 1; } catch (e) {}
+};
+['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => addEventListener(ev, sfxWake, { capture: true, passive: true }));
 
 // ---------- Сенсорное управление: джойстик и кнопки ----------
 class TouchPad {

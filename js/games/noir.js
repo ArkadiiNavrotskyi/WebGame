@@ -1225,7 +1225,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           this.mus = { bus, ch: [mk(), mk()], cur: 0, track: null, want: false };
           // iPhone пускает звук только после касания: «разогреваем» оба плеера на первом нажатии
           this._mu = () => { const V = this.vo; if (V && V.pend && !SFX.muted) { V.pend = 0; V.on = 1; const q = V.el.play(); if (q) q.catch(() => (V.on = 0)); } this.mus.ch.forEach((c, i) => { if (!c.el.src) return; const p = c.el.play(); if (p) p.catch(() => {}); if (i !== this.mus.cur) setTimeout(() => c.el.pause(), 60); }); };
-          addEventListener('pointerdown', this._mu);
+          addEventListener('pointerdown', this._mu); addEventListener('touchend', this._mu);
         } catch (e) { this.mus = { off: 1 }; }
       }
       const M = this.mus; if (M.off) return;
@@ -1280,7 +1280,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       this.dead = true; clearInterval(this._iv);
       if (this.amb) { try { this.amb.out.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.2); this.amb.nodes.forEach((n) => n.stop(SFX.ac.currentTime + 1)); } catch (e) {} }
       if (this.mus && !this.mus.off) { try { this.mus.bus.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.3); const ch = this.mus.ch; setTimeout(() => ch.forEach((c) => { c.el.pause(); c.el.removeAttribute('src'); }), 1200); } catch (e) {} }
-      if (this._mu) removeEventListener('pointerdown', this._mu);
+      if (this._mu) { removeEventListener('pointerdown', this._mu); removeEventListener('touchend', this._mu); }
       if (this.vo) { this.vo.el.pause(); this.vo.el.removeAttribute('src'); }
       if (this.pad) { try { this.pad.out.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.2); this.pad.nodes.forEach((n) => n.stop(SFX.ac.currentTime + 1)); } catch (e) {} this.pad = null; }
       if (this._resize) removeEventListener('resize', this._resize);
