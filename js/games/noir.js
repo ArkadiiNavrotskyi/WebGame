@@ -782,7 +782,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           <p>Ты — <b style="color:${ROLE[this.role].c}">${ROLE[this.role].n}</b>. ${this.nm(this.other)} — ${ROLE[this.other].n.toLowerCase()}.</p>
           <div class="nr-row"><button class="nr-btn big" id="nrStart">${can ? 'Начать заново' : 'Открыть дело'}</button>${can ? '<button class="nr-btn big alt" id="nrCont">Продолжить</button>' : ''}</div>
           ${this.caseNav()}
-          <p class="dim nr-credit">Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0</p>
+          <p class="dim nr-credit">Музыка: Kevin MacLeod (incompetech.com), CC BY 4.0 · версия ${CONFIG.version}</p>
           <p class="dim">Лучше в наушниках и с голосовой связью. Часть правды всегда у второго.</p></div></div>`;
         $('#nrStart', box).onclick = () => { NSFX.play('thunder'); this.ask('start'); };
         if ($('#nrCont', box)) $('#nrCont', box).onclick = () => { NSFX.play('click'); this.ask('cont'); };

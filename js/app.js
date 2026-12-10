@@ -316,6 +316,7 @@ const App = {
         <div class="hint">${local
           ? '🧪 Тестовый режим: открой вторую вкладку с этим же адресом и войди по коду.<br><a id="online">вернуться в обычный режим</a>'
           : 'Проверить на одном компьютере: <a id="localtest">тест в двух вкладках</a><br><a href="?diag=1">проверка связи</a> · <a href="?test=1">тест связи вдвоём</a>'}</div>
+        <div class="ver">версия ${CONFIG.version}</div>
       </div>`);
     this.setUI(el);
     const nameIn = $('#name', el);
