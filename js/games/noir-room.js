@@ -215,7 +215,9 @@ window.NoirRoom = (() => {
       this.cam.left = (-vh * asp) / 2; this.cam.right = (vh * asp) / 2; this.cam.top = vh / 2; this.cam.bottom = -vh / 2; this.cam.updateProjectionMatrix();
       this.port = port;
     }
-    zoomBy(f) { this.zoom = clamp(this.zoom * f, 0.75, 1.6); this.resize(this.W, this.H); }
+    // зум плавный: щипок/кнопки меняют цель, камера догоняет за доли секунды
+    zoomBy(f) { this.zoomT = clamp((this.zoomT || this.zoom) * f, 0.6, 2.2); }
+    zoomStep(dt) { const zt = this.zoomT || this.zoom; if (Math.abs(zt - this.zoom) < 0.001) return; this.zoom += (zt - this.zoom) * Math.min(1, dt * 9); if (Math.abs(zt - this.zoom) < 0.002) this.zoom = zt; this.resize(this.W, this.H); }
     pickPlayer(cx, cy) {
       let best = null, bd = 1e9;
       for (const r in this.P) {
@@ -238,7 +240,7 @@ window.NoirRoom = (() => {
 
     // ---------- Кадр ----------
     update(dt, t, me, focus, dlgSide) {
-      this.t = t;
+      this.t = t; this.zoomStep(dt);
       for (const role in this.P) {
         const p = this.P[role];
         if (p.tgt) {
@@ -493,7 +495,9 @@ window.NoirRoom = (() => {
     panPaint(dt, me, focus, side) {
       const pt = this.pt, SW = this.W, SH = this.H, P = this.P[me];
       // на телефоне стоя картинка видна шире (сверху и снизу — тёмные поля под шапку и панели)
-      const s = (this.port ? (SH / pt.IH) * 0.86 * this.zoom : Math.max(SW / pt.IW, SH / pt.IH) * Math.min(1.25, this.zoom)); pt.s = s;
+      // отдалить можно до «вся картинка целиком», приблизить — примерно вдвое
+      const cover = Math.max(SW / pt.IW, SH / pt.IH), fit = Math.min(SW / pt.IW, SH / pt.IH);
+      const s = this.port ? (SH / pt.IH) * 0.86 * this.zoom : Math.max(fit, cover * this.zoom); pt.s = s;
       const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
       const [ix, iy] = this.w2img(tx, tz, 0.9);
       let ox = SW / 2 - ix * s - (side ? side[0] * SW : 0), oy = SH / 2 - iy * s + (side ? side[1] * SH : 0);

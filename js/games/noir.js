@@ -472,7 +472,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
         }), paint);
         if (newLoc || paint) R.spawn();
-        this.rotUI(!!(A && A.kit));
+        this.rotUI(!!(A && A.kit)); this.zoomUI();
         // при входе все подписи видны 3,5 с, дальше — только рядом или при наведении
         if (newLoc) { const hb = this.q('.nr-hots'); hb.classList.add('peek'); clearTimeout(this._peek); this._peek = setTimeout(() => hb.classList.remove('peek'), 3500);  if (!Store.get('nrPingTip', 0)) { Store.set('nrPingTip', 1); setTimeout(() => this.toast(this.ctx.me.touch ? 'Совет: зажми палец на сцене — напарник увидит метку «смотри сюда»' : 'Совет: правый клик по сцене — напарник увидит метку «смотри сюда»'), 5000); } }
       }
@@ -500,6 +500,13 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       this.layoutFrame();
     }
     // кнопки поворота комнаты (только в комнате из модулей) + клавиши Q / E
+    // кнопки зума справа: + приблизить, − отдалить (щипок двумя пальцами тоже работает)
+    zoomUI() {
+      if (this.q('.nr-zoom')) return;
+      const zb = h('<div class="nr-zoom"><button data-f="1.25" aria-label="Приблизить">+</button><button data-f="0.8" aria-label="Отдалить">−</button></div>');
+      this.el.appendChild(zb); zb.addEventListener('pointerdown', (e) => e.stopPropagation());
+      zb.querySelectorAll('button').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (this.room) this.room.zoomBy(+b.dataset.f); }));
+    }
     rotUI(on) {
       let rb = this.q('.nr-rot');
       if (!on) { if (rb) rb.remove(); return; }
@@ -549,10 +556,12 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       } else if (R.port) side = [0, 0.1]; // на телефоне сцена чуть ниже: сверху шапка
       R.update(dt, t, this.role, focus, side); R.render(); this.pingFrame(dt);
       if (this.hotEls) {
-        const W = innerWidth, top = R.port ? 150 : 100;
+        const W = innerWidth, top = R.port ? 150 : 100, touch = this.ctx.me.touch;
         const put = [];
         for (const o of this.hotEls) {
           const [x0, y0] = R.hotXY(o.id); if (!o.w) { o.w = o.b.offsetWidth / 2 + 6; o.hh = o.b.offsetHeight + 2; } // метка не уходит за край экрана
+          // телефон: метка стоит ровно в своей точке сцены — без раздвигания и подсветки, целые пиксели (не дрожит при зуме)
+          if (touch) { const hide = x0 < -30 || x0 > W + 30 || y0 < -30 || y0 > innerHeight + 30; if (o.hid !== hide) { o.hid = hide; o.b.style.visibility = hide ? 'hidden' : ''; } if (!hide) o.b.style.transform = `translate3d(${Math.round(x0)}px,${Math.round(y0)}px,0) translate(-50%,-100%)`; continue; }
           const off = x0 < -10 || x0 > W + 10 || y0 > innerHeight + 10 || y0 < 40; o.b.style.visibility = off ? 'hidden' : ''; if (off) continue; // точка за краем экрана
           const RH = R.hots[o.id], me = R.P[this.role] && R.P[this.role].pos;
           if (RH && me && RH.stand) o.b.classList.toggle('near', Math.hypot(RH.stand[0] - me.x, RH.stand[1] - me.y) < 2.4);
