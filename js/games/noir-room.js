@@ -299,6 +299,16 @@ window.NoirRoom = (() => {
       if (!this.pt) { this.r.render(this.scene, this.cam); return; }
       const r = this.r; r.autoClear = false; r.clear(); r.render(this.bgScene, this.bgCam); r.clearDepth(); r.render(this.scene, this.pcam); if (this.fx) r.render(this.fx.scene, this.bgCam); r.autoClear = true;
     }
+    // где на экране фигура персонажа (для нажатия «поговорить»): центр по x, верх, ширина, высота в пикселях
+    talkBox(id) {
+      const H = this.hots[id], pt = this.pt; if (!H) return null;
+      if (pt && H.img) { const k = pt.ppm * pt.s, x = H.img[0] * pt.s + pt.ox, y = H.img[1] * pt.s + pt.oy; return { x, top: y - 0.3 * k, w: 0.85 * k, h: 1.6 * k }; }
+      if (!H.look) return null; const T = THREE;
+      const [fx, fy] = this.project(new T.Vector3(H.look[0], 0, H.look[1])), [hx, hy] = this.project(new T.Vector3(H.look[0], 1.9, H.look[1])), h = fy - hy;
+      return { x: (fx + hx) / 2, top: hy, w: Math.max(40, h * 0.42), h };
+    }
+    panBy(dx, dy) { const up = this.uPan || (this.uPan = [0, 0]); up[0] += dx; up[1] += dy; }
+    panReset() { this.uPan = [0, 0]; }
     // экранные координаты метки точки
     hotXY(id) {
       const H = this.hots[id], pt = this.pt; if (!H) return [-999, -999];
@@ -466,7 +476,7 @@ window.NoirRoom = (() => {
           const fit = (tex) => { const im = tex.image, hgt = 1.8; m.scale.set(hgt * (im.width / im.height), hgt, 1); m.position.set(fx, hgt / 2, fz); m.material.map = tex; m.material.needsUpdate = true; };
           m.scale.set(0.001, 0.001, 1); this.npcTex(hh.npc, hh.color, fit); H.g.add(m); H.bill = m;
           const sh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(fx, 0.01, fz); sh.frustumCulled = false; H.g.add(sh);
-          H.anchor = new T.Vector3(fx, 2.05, fz); H.look = [fx, fz];
+          H.anchor = new T.Vector3(fx, 1.58, fz); H.look = [fx, fz]; // метка разговора — кольцо вокруг головы
           H.stand = st ? this.img2w(st[0], st[1], true) : [fx + 0.7, fz + 0.7];
         } else {
           H.img = at || [pt.IW / 2, pt.IH / 2];
@@ -500,11 +510,12 @@ window.NoirRoom = (() => {
       const s = this.port ? (SH / pt.IH) * 0.86 * this.zoom : Math.max(fit, cover * this.zoom); pt.s = s;
       const tx = focus ? (P.pos.x + focus[0]) / 2 : P.pos.x, tz = focus ? (P.pos.y + focus[1]) / 2 : P.pos.y;
       const [ix, iy] = this.w2img(tx, tz, 0.9);
-      let ox = SW / 2 - ix * s - (side ? side[0] * SW : 0), oy = SH / 2 - iy * s + (side ? side[1] * SH : 0);
+      const up = this.uPan || (this.uPan = [0, 0]); // сдвиг вида пальцем (осмотреться при зуме)
+      let ox = SW / 2 - ix * s - (side ? side[0] * SW : 0) + up[0], oy = SH / 2 - iy * s + (side ? side[1] * SH : 0) + up[1];
       // картинка меньше экрана — по центру, больше — двигается за героем, но не открывает пустоту
       const fitC = (o, S, I) => (I < S ? (S - I) / 2 : clamp(o, S - I, 0));
-      ox = fitC(ox, SW, pt.IW * s); oy = fitC(oy, SH, pt.IH * s);
-      if (!pt.pan) pt.pan = [ox, oy]; const k = Math.min(1, dt * 3); pt.pan[0] += (ox - pt.pan[0]) * k; pt.pan[1] += (oy - pt.pan[1]) * k;
+      const cx = fitC(ox, SW, pt.IW * s), cy = fitC(oy, SH, pt.IH * s); if (this.dragging) { up[0] += cx - ox; up[1] += cy - oy; } ox = cx; oy = cy; // упёрлись в край — сдвиг не копится
+      if (!pt.pan) pt.pan = [ox, oy]; const k = this.dragging ? 1 : Math.min(1, dt * 3); pt.pan[0] += (ox - pt.pan[0]) * k; pt.pan[1] += (oy - pt.pan[1]) * k;
       pt.ox = pt.pan[0]; pt.oy = pt.pan[1];
       // фон
       const bw = (pt.IW * s) / SW, bh = (pt.IH * s) / SH; this.bgMesh.scale.set(bw, bh, 1); this.bgMesh.position.set(pt.ox / SW + bw / 2, 1 - (pt.oy / SH + bh / 2), 0);

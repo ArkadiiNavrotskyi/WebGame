@@ -943,3 +943,11 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
   .nr.iso .nr-hot.talk i { border-radius: 50%; transform: none; width: 18px; height: 18px; }
   .nr.iso .nr-hot.go i { border-radius: 0; border-width: 0 3px 3px 0; background: none; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6), 0 0 8px var(--c); transform: rotate(-45deg); width: 14px; height: 14px; }
 }
+
+/* ---------- Разговор: метки нет — невидимая область во весь рост персонажа, нажал на него = разговор ---------- */
+.nr.iso .nr-hot.talk { transform: translateX(-50%); z-index: 0; padding: 0; border-radius: 40% 40% 20% 20%; }
+.nr.iso .nr-hot:not(.talk) { z-index: 1; }
+.nr.iso .nr-hot.talk i { display: none; }
+.nr.iso .nr-hot.talk span { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); opacity: 0; }
+.nr.iso .nr-hot.talk:hover span, .nr.iso .nr-hot.talk.tap span, .nr.iso .nr-hots.peek .nr-hot.talk span { opacity: 1; transform: translateX(-50%); }
+@media (hover: none) and (pointer: coarse) { .nr.iso .nr-hots.peek .nr-hot.talk span { opacity: 0; } .nr.iso .nr-hot.talk.tap span { opacity: 1; } }

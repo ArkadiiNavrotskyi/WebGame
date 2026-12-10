@@ -511,6 +511,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (!this._rotKey) { this._rotKey = (e) => { if (!this.room || !this.room.kit || !this.isoOn() || /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return; const k = e.key.toLowerCase(); if (k === 'q' || k === 'й') this.room.rotBy(-1); if (k === 'e' || k === 'у') this.room.rotBy(1); }; addEventListener('keydown', this._rotKey); }
     }
     myWalk(x, z, cb) {
+      if (this.room.panReset) this.room.panReset(); // пошли — камера снова за героем
       const R = this.room, to = R.walkTo(this.role, x, z, cb), p = R.P[this.role].pos;
       if (!to) { if (cb) cb(); return; } // туда не пройти (мебель, край) — действуем с места
       const [tx, tz] = to;
@@ -552,9 +553,11 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const W = innerWidth, top = R.port ? 150 : 100, touch = this.ctx.me.touch;
         const put = [];
         for (const o of this.hotEls) {
+          // персонаж: невидимая область во весь рост — нажал на фигуру = разговор
+          if (o.b.classList.contains('talk')) { const B = R.talkBox(o.id); if (!B) continue; const st = o.b.style; st.transform = ''; st.left = `${Math.round(B.x)}px`; st.top = `${Math.round(B.top)}px`; st.width = `${Math.round(B.w)}px`; st.height = `${Math.round(B.h)}px`; continue; }
           const [x0, y0] = R.hotXY(o.id); if (!o.w) { o.w = o.b.offsetWidth / 2 + 6; o.hh = o.b.offsetHeight + 2; } // метка не уходит за край экрана
           // телефон: метка стоит ровно в своей точке сцены — без раздвигания и подсветки, целые пиксели (не дрожит при зуме)
-          if (touch) { const hide = x0 < -30 || x0 > W + 30 || y0 < -30 || y0 > innerHeight + 30; if (o.hid !== hide) { o.hid = hide; o.b.style.visibility = hide ? 'hidden' : ''; } if (!hide) o.b.style.transform = `translate3d(${Math.round(x0)}px,${Math.round(y0)}px,0) translate(-50%,-100%)`; continue; }
+          if (touch) { const hide = x0 < -30 || x0 > W + 30 || y0 < -30 || y0 > innerHeight + 30; if (o.hid !== hide) { o.hid = hide; o.b.style.visibility = hide ? 'hidden' : ''; } if (!hide) o.b.style.transform = `translate3d(${Math.round(x0)}px,${Math.round(y0)}px,0) translate(-50%,${o.b.classList.contains('talk') ? -50 : -100}%)`; continue; }
           const off = x0 < -10 || x0 > W + 10 || y0 > innerHeight + 10 || y0 < 40; o.b.style.visibility = off ? 'hidden' : ''; if (off) continue; // точка за краем экрана
           const RH = R.hots[o.id], me = R.P[this.role] && R.P[this.role].pos;
           if (RH && me && RH.stand) o.b.classList.toggle('near', Math.hypot(RH.stand[0] - me.x, RH.stand[1] - me.y) < 2.4);
@@ -1065,17 +1068,19 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
         const gap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
         cv.addEventListener('pointerdown', (this._rpd = (e) => {
           if (!this.isoOn()) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (touches.size === 2) { pinch = gap(); pd = null; clearTimeout(this._lp); } else if (touches.size === 1) { pd = { x: e.clientX, y: e.clientY }; const p0 = pd; clearTimeout(this._lp); if (e.button === 0) this._lp = setTimeout(() => { if (pd === p0 && !this.S.dlg) { pd = null; this.sendPing(p0.x, p0.y); } }, 480); }
+          if (touches.size === 2) { pinch = gap(); pd = null; clearTimeout(this._lp); } else if (touches.size === 1) { pd = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY }; const p0 = pd; clearTimeout(this._lp); if (e.button === 0) this._lp = setTimeout(() => { if (pd === p0 && !this.S.dlg) { pd = null; this.sendPing(p0.x, p0.y); } }, 480); }
         }));
         // два пальца — приблизить/отдалить комнату
         cv.addEventListener('pointermove', (this._rpm = (e) => {
           if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (touches.size === 2 && pinch) { const g2 = gap(); this.room.zoomBy(g2 / pinch); pinch = g2; }
           if (pd && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 12) clearTimeout(this._lp);
+          // один палец ведёт — сдвигаем вид (осмотреть локацию при зуме); идти — коротким нажатием
+          if (pd && touches.size === 1 && (this.room.dragging || Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 12)) { this.room.dragging = 1; this.room.panBy(e.clientX - pd.lx, e.clientY - pd.ly); pd.lx = e.clientX; pd.ly = e.clientY; }
         }));
-        cv.addEventListener('pointercancel', (this._rpc = (e) => { touches.delete(e.pointerId); pinch = 0; }));
+        cv.addEventListener('pointercancel', (this._rpc = (e) => { touches.delete(e.pointerId); pinch = 0; this.room.dragging = 0; }));
         cv.addEventListener('pointerup', (this._rpu = (e) => {
-          touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; clearTimeout(this._lp);
+          touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; clearTimeout(this._lp); this.room.dragging = 0;
           const p = pd; pd = null; if (!p || !this.isoOn() || this.S.dlg || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
           const who = this.room.pickPlayer(e.clientX, e.clientY); if (who) { this.showPlayer(who); return; }
           const at = this.room.pick(e.clientX, e.clientY); if (!at) return;
