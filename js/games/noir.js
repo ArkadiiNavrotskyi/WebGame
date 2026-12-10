@@ -1246,7 +1246,8 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       if (this.amb) {
         this.amb.out.gain.setTargetAtTime(SFX.muted ? 0 : 1, ac.currentTime, 0.3);
         // дождь: на улице слышнее, в помещении еле-еле за окном
-        let rv = scene ? ({ market: 0.2, apt: 0.1, office: 0.07, club: 0.035, dress: 0.04, clinic: 0.035, studio: 0.05 }[S.loc] ?? 0.08) : S.ph === 'map' ? 0.16 : 0.08;
+        // в прологе дождя нет; в остальной игре дождь тише (×0.7)
+        let rv = S.ph === 'lore' ? 0 : 0.7 * (scene ? ({ market: 0.2, apt: 0.1, office: 0.07, club: 0.035, dress: 0.04, clinic: 0.035, studio: 0.05 }[S.loc] ?? 0.08) : S.ph === 'map' ? 0.16 : 0.08);
         if (talk) rv *= 0.8;
         if (this.amb.rain) this.amb.rain.gain.setTargetAtTime(rv, ac.currentTime, 0.8);
       }
