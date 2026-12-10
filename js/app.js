@@ -204,7 +204,7 @@ const App = {
       H.tapFx.push({ x: e.clientX, y: e.clientY + H.scroll, t: 0 });
       this.sendCursor(e.clientX, e.clientY, true);
       const i = hit(e.clientX, e.clientY);
-      if (i >= 0) { H.hover = i; this.propose(H.islands[i].id); }
+      if (i >= 0) { H.hover = i; SFX.play('pop'); this.propose(H.islands[i].id); }
     };
     this.bg.addEventListener('pointerup', up);
     this.bg.addEventListener('pointercancel', (e) => { if (H.drag && H.drag.id === e.pointerId) H.drag = null; });
@@ -257,7 +257,7 @@ const App = {
         // отвечаем приветствием, чтобы после переподключения обе стороны знали имена
         if (!m.ack) this.net.send({ t: 'hello', ack: true, name: this.me.name, touch: this.me.touch, inGame: this.gameDef ? this.gameDef.id : null });
         if (this.screen === 'waiting' || this.screen === 'joining' || this.screen === 'start') {
-         
+          SFX.play('chime');
           this.showHub();
           this.toast(`✦ ${esc(this.peer.name)} ${first ? 'здесь!' : 'снова здесь'}`);
         }
@@ -275,7 +275,7 @@ const App = {
       case 'answer':
         this.closeModal();
         if (m.cancel) this.toast('Предложение отменено');
-        else if (m.yes) { if (this.net.isHost) this.openRoles(m.game); }
+        else if (m.yes) { SFX.play('chime'); if (this.net.isHost) this.openRoles(m.game); }
         else this.toast(`${esc(this.peer?.name || '')}: «давай в другой раз» 🙈`);
         break;
       case 'rs': this.rs = m.rs; this.showRoles(); break;
@@ -521,7 +521,7 @@ const App = {
     const snd = $('#snd', bar);
     const setSnd = () => { snd.textContent = SFX.muted ? '🔇' : '🔊'; };
     setSnd();
-    snd.onclick = () => { SFX.setMute(!SFX.muted); setSnd(); };
+    snd.onclick = () => { SFX.setMute(!SFX.muted); setSnd(); SFX.play('click'); };
     const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $('#fs', bar).style.display = 'none';
@@ -564,7 +564,7 @@ const App = {
   },
   onPropose(id) {
     const def = GAMES[id]; if (!def) return;
-   
+    SFX.play('bell');
     this.closeModal();
     this.modal({
       title: `${def.icon} ${def.title}`,
@@ -628,11 +628,11 @@ const App = {
       </div>`);
     this.setUI(el);
     if ($('#swap', el)) $('#swap', el).onclick = () => {
-     
+      SFX.play('whoosh');
       if (host) { rs.assign = 1 - rs.assign; rs.ready = { h: false, g: false }; this.pushRoles(); } else this.net.send({ t: 'rswap' });
     };
     $('#ready', el).onclick = () => {
-     
+      SFX.play('click');
       if (host) { rs.ready.h = !rs.ready.h; this.pushRoles(); } else this.net.send({ t: 'rready', v: !rs.ready.g });
     };
     $('#back', el).onclick = () => { this.net.send({ t: 'rcancel' }); this.showHub(); };
@@ -729,7 +729,7 @@ const App = {
     const wrap = $('.mbtns', back);
     buttons.forEach((b) => {
       const el = h(`<button class="btn ${b.ghost ? 'ghost' : ''}">${b.label}</button>`);
-      el.onclick = () => { this.closeModal(); b.onClick && b.onClick(); };
+      el.onclick = () => { SFX.play('click'); this.closeModal(); b.onClick && b.onClick(); };
       wrap.appendChild(el);
     });
     document.body.appendChild(back);
