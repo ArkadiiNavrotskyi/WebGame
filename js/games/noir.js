@@ -472,7 +472,7 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
           return { id: H.id, ...R.map(H.x, H.y), kind: H.go ? 'go' : H.talk ? 'talk' : H.r, npc, color: p && p.c, name: p && p.n };
         }), paint);
         if (newLoc || paint) R.spawn();
-        this.rotUI(!!(A && A.kit)); this.zoomUI();
+        this.rotUI(!!(A && A.kit));
         // при входе все подписи видны 3,5 с, дальше — только рядом или при наведении
         if (newLoc) { const hb = this.q('.nr-hots'); hb.classList.add('peek'); clearTimeout(this._peek); this._peek = setTimeout(() => hb.classList.remove('peek'), 3500);  if (!Store.get('nrPingTip', 0)) { Store.set('nrPingTip', 1); setTimeout(() => this.toast(this.ctx.me.touch ? 'Совет: зажми палец на сцене — напарник увидит метку «смотри сюда»' : 'Совет: правый клик по сцене — напарник увидит метку «смотри сюда»'), 5000); } }
       }
@@ -500,13 +500,6 @@ const CLUE_KIND = { door: 'obj', cups: 'obj', port: 'obj', box: 'obj', cig: 'obj
       this.layoutFrame();
     }
     // кнопки поворота комнаты (только в комнате из модулей) + клавиши Q / E
-    // кнопки зума справа: + приблизить, − отдалить (щипок двумя пальцами тоже работает)
-    zoomUI() {
-      if (this.q('.nr-zoom')) return;
-      const zb = h('<div class="nr-zoom"><button data-f="1.25" aria-label="Приблизить">+</button><button data-f="0.8" aria-label="Отдалить">−</button></div>');
-      this.el.appendChild(zb); zb.addEventListener('pointerdown', (e) => e.stopPropagation());
-      zb.querySelectorAll('button').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (this.room) this.room.zoomBy(+b.dataset.f); }));
-    }
     rotUI(on) {
       let rb = this.q('.nr-rot');
       if (!on) { if (rb) rb.remove(); return; }

@@ -934,12 +934,6 @@ canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: no
   .ph-menu .nr-ttl .nr-btn.big { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
 }
 
-/* ---------- Зум локации: + / − справа посередине ---------- */
-.nr-zoom { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 6; display: none; flex-direction: column; gap: 10px; }
-.nr.iso.ph-scene .nr-zoom { display: flex; }
-.nr.talking .nr-zoom { display: none; }
-.nr-zoom button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #9fb8ff; background: rgba(20, 24, 48, 0.85); color: #e6ecff; font: 400 26px/1 var(--nr-ui); cursor: pointer; touch-action: manipulation; }
-.nr-zoom button:active { transform: scale(0.92); background: rgba(60, 80, 150, 0.9); }
 
 /* ---------- Телефон: метки статичные — без пульсации, без подсветки «рядом», форма по типу ---------- */
 @media (hover: none) and (pointer: coarse) {
