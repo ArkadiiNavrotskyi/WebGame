@@ -627,6 +627,8 @@ wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR 
       g.globalAlpha = 1;
     }
     let visL = 0, visR = 0;
+    // картинки подъёмника нарисованы под проём 160; растягиваем по ширине под настоящий проём
+    function liftWide(fn) { const cx = L.lift.x + L.lift.w / 2, k = L.lift.w / 160; g.save(); g.translate(cx, 0); g.scale(k, 1); g.translate(-cx, 0); fn(); g.restore(); }
     // Полоса из плиток в родных пропорциях картинки (без растяжения).
     // Пара A/B: A, B, B зеркально, A зеркально — все стыки бесшовные. Одна картинка: она же и её зеркало по очереди.
     function strip(ids, y, h2, x0 = 0, x1 = L.w) {
@@ -679,9 +681,10 @@ wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR 
       place('prop_wheel_support');
       { const ph = live ? 'flow_' + (1 + (Math.floor(T * 9) % 4)) : 'frozen';
         for (const seg of ['top', 'mid', 'bottom']) place('prop_fall_' + seg + '_' + ph); }
-      place('prop_lift_frame');
+      liftWide(() => place('prop_lift_frame'));
       strip(['bg_l5_bank'], 889, 212, -300, L.w + 300);
-      for (const q of AR.bg_l5_ledge.e.placements) ledge(q[0], q[1], q[2], q[3]);
+      // уступы по твёрдым платформам уровня (проём под подъёмник шире, чем в разметке картинок)
+      for (const id of ['L1', 'L2']) { const q = L.solids.find((o) => o.id === id); ledge(q.x - 5, q.y - 5, q.w + 10, 71); }
       // метки и ступени
       ['s1', 's2'].forEach((id, i) => {
         const a = stepAnim[id], v = st.steps[id];
@@ -697,13 +700,13 @@ wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR 
         }
       });
       // подъёмник: цепь от шкивов до площадки, площадка
-      { const s = AR.prop_lift_chain;
+      liftWide(() => { const s = AR.prop_lift_chain;
         if (s) for (const q of s.e.placements) {
           g.save(); g.beginPath(); g.rect(q[0] - 2, q[1], q[2] + 4, Math.max(0, st.lift.y - q[1])); g.clip();
           for (let y = q[1]; y < st.lift.y; y += q[3]) drawE(s, q[0], y, q[2], q[3]);
           g.restore();
-        } }
-      place('prop_lift_platform', 1, -1, st.lift.y - L.lift.low);
+        }
+        place('prop_lift_platform', 1, -1, st.lift.y - L.lift.low); });
       place(st.lift.target === 'high' ? 'prop_lever_up' : 'prop_lever_down');
       place('prop_crystal_cold', 1 - crystalT); place('prop_crystal_lit', crystalT);
       place(st.runes.c ? 'prop_rune_cold_lit' : 'prop_rune_cold_dim');
