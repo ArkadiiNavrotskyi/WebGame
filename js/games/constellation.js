@@ -356,6 +356,9 @@
         cell.onclick = () => {
           const big = h(`<div class="modal-back" style="z-index:25"><div style="text-align:center"><canvas width="1200" height="800" style="width:min(92vw,900px);border-radius:20px;border:1px solid var(--line)"></canvas><div style="font-family:var(--script);font-size:46px;margin-top:8px">${esc(it.w)}</div><div style="color:var(--muted);font-size:13px">${new Date(it.d).toLocaleDateString('ru-RU')}</div></div></div>`);
           drawThumb($('canvas', big).getContext('2d'), it, 1200, 800);
+          const save=h('<a class="btn" download="stars.png">Сохранить рисунок</a>');
+          save.href=$('canvas',big).toDataURL();save.onclick=e=>e.stopPropagation();
+          big.firstElementChild.appendChild(save);
           big.onclick = () => big.remove();
           document.body.appendChild(big);
         };

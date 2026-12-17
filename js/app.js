@@ -6,7 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 window.GAMES = window.GAMES || {};
-const HUB_ORDER = ['noir', 'constellation', 'lighthouse', 'keys', 'table', 'cards', 'bomb', 'starfall', 'usquiz', 'maze', 'cats', 'lights', 'islands', 'house', 'hotel', 'train', 'sanatorium', 'cape', 'theatre'];
+const HUB_ORDER = ['pipbum','keysbook','sparks','epochs','aurora','bureau','tales','atlas','constellation','usquiz','keys','thrones','masque','astral','table','bomb','maze','noir','house','hotel','train','sanatorium','cape','theatre'];
 
 const App = {
   net: new Net(),
@@ -302,7 +302,7 @@ const App = {
     const el = h(`
       <div class="panel">
         <h1 class="title">${esc(CONFIG.siteTitle)}</h1>
-        <p class="subtitle">девятнадцать игр для двоих · на разных концах карты</p>
+        <p class="subtitle">двадцать четыре игры для двоих · на разных концах карты</p>
         <label class="lbl">Как тебя зовут?</label>
         <input class="inp" id="name" maxlength="16" placeholder="Твоё имя" value="${esc(this.me.name)}" autocomplete="off">
         ${room ? `
@@ -742,6 +742,9 @@ const App = {
 // ---------- Рисунок парящего острова для хаба ----------
 const ISLAND_ROCK = [[-1, 0], [-0.88, 0.22], [-0.7, 0.42], [-0.55, 0.62], [-0.32, 0.78], [-0.18, 1.08], [-0.02, 1.38], [0.12, 1.05], [0.3, 0.86], [0.5, 0.66], [0.68, 0.46], [0.86, 0.24], [1, 0]];
 const ISLAND_TOP = {
+  atlas:['#84cfff','#3c366a'], tales:['#ffcf79','#8f422c'],
+  pipbum: ['#9fe36a', '#3f7a2c'], epochs: ['#ffcb93', '#7a4a2a'], aurora: ['#bff4ff', '#3b7c8c'], bureau: ['#f1d4b3', '#7a5638'], keysbook: ['#f5cf75', '#3a4c8a'], sparks: ['#99d5bb', '#2c5e52'],
+  thrones: ['#deaf60','#73391f'], masque: ['#bc436a','#4d1226'], astral: ['#659adc','#282260'],
   constellation: ['#a58bff', '#5a3fb0'], lighthouse: ['#f1d9a4', '#c49a5c'], keys: ['#6cc9b4', '#2f7f78'], table: ['#3a9a5a', '#1a4a2a'], cards: ['#f3c76b', '#b0782c'],
   bomb: ['#f2a07a', '#a3453a'], starfall: ['#9fb8ff', '#4a5cc0'], usquiz: ['#ffb3d1', '#c0507e'],
   islands: ['#9fe7c4', '#3f9a7a'],
@@ -776,17 +779,29 @@ function drawIsland(g, x, y, r, t, id, hover, color) {
   Glow.draw(g, -r * 0.02, r * 1.34, r * 0.25, color, 0.7 + Math.sin(t * 3 + x) * 0.3);
   g.globalCompositeOperation = 'source-over';
   // верх
-  const [c1, c2] = ISLAND_TOP[id];
+  const [c1, c2] = ISLAND_TOP[id] || [color || '#9fb8ff', '#2a2350'];
   const tg = g.createLinearGradient(0, -r * 0.3, 0, r * 0.3);
   tg.addColorStop(0, c1); tg.addColorStop(1, c2);
   g.fillStyle = tg; g.beginPath(); g.ellipse(0, 0, r, r * 0.3, 0, 0, TAU); g.fill();
   g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5;
   g.beginPath(); g.ellipse(0, 0, r, r * 0.3, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+  GAMES[id]?.miniature?.(g,r,t);
   MINI[id] && MINI[id](g, r, t, color);
   g.restore();
 }
 
 const MINI = {
+  atlas(g,r,t){MINI.constellation(g,r,t,"#99ddff")},
+  tales(g,r,t){
+    g.translate(0,-r*.58);
+    for(const side of [-1,1]){
+      g.save();g.scale(side,1);g.beginPath();g.moveTo(0,0);g.lineTo(0,-.84*r);
+      g.quadraticCurveTo(.3*r,-1.1*r,.79*r,-.93*r);g.lineTo(.79*r,-.07*r);
+      g.quadraticCurveTo(.36*r,-.25*r,0,0);g.fillStyle='#ffe5a5';g.fill();
+      g.strokeStyle='#a65036';g.lineWidth=.05*r;g.stroke();g.restore();
+    }
+    g.fillStyle='#9d482c';g.textAlign='center';g.font=r*.48+'px Georgia';g.fillText('✦',r*.36,-.4*r+Math.sin(t)*r*.04);
+  },
   constellation(g, r, t, color) {
     const P = [[-0.55, -0.9], [-0.25, -1.25], [0.08, -1.0], [0.35, -1.35], [0.6, -0.95], [0.15, -0.6]];
     g.globalCompositeOperation = 'lighter';
@@ -868,25 +883,15 @@ const MINI = {
     for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; Glow.draw(g, Math.sin(i * 2.1) * r * 0.5, -r * 0.6 - k * r * 0.8, r * 0.06, '#ffe7a6', Math.sin(k * Math.PI)); }
     g.globalCompositeOperation = 'source-over';
   },
-  bomb(g, r, t) {
-    // круглая бомба с горящим фитилём
-    const cx = 0, cy = -r * 0.5, R = r * 0.42;
-    const gr = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-    gr.addColorStop(0, '#6b6488'); gr.addColorStop(1, '#17141f');
-    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
-    g.fillStyle = '#2b2636'; g.fillRect(cx - R * 0.25, cy - R * 1.12, R * 0.5, R * 0.25);
-    g.strokeStyle = '#c9a77a'; g.lineWidth = r * 0.04; g.lineCap = 'round';
-    const fx = cx + R * 0.55 + Math.sin(t * 2) * r * 0.03, fy = cy - R * 1.45;
-    g.beginPath(); g.moveTo(cx, cy - R * 1.1); g.quadraticCurveTo(cx + R * 0.1, cy - R * 1.5, fx, fy); g.stroke();
-    // табло таймера
-    g.fillStyle = '#0b0a10'; roundRect(g, cx - R * 0.55, cy - R * 0.1, R * 1.1, R * 0.45, R * 0.08); g.fill();
-    g.fillStyle = Math.floor(t * 2) % 2 ? '#ff5c5c' : '#ff8a6e'; g.font = `700 ${R * 0.36}px "Courier New", monospace`; g.textAlign = 'center';
-    g.fillText('0:0' + (9 - Math.floor(t) % 10), cx, cy + R * 0.25);
-    g.globalCompositeOperation = 'lighter';
-    Glow.draw(g, fx, fy, r * 0.32, '#ffb347', 0.8 + Math.sin(t * 20) * 0.2);
-    for (let i = 0; i < 3; i++) { const k = (t * 1.5 + i / 3) % 1; Glow.draw(g, fx + Math.sin(i * 2 + t * 3) * r * 0.15 * k, fy - k * r * 0.3, r * 0.06, '#ffe27a', 1 - k); }
-    Glow.draw(g, cx - R * 0.35, cy - R * 0.4, R * 0.5, '#ffffff', 0.15);
-    g.globalCompositeOperation = 'source-over';
+  bomb(g,r,t){
+    g.translate(0,-.6*r);
+    g.fillStyle='#071b35';g.strokeStyle='#80fafa';g.lineWidth=.04*r;
+    roundRect(g,-.63*r,-.57*r,1.26*r,1.1*r,.14*r);g.fill();g.stroke();
+    for(let j=0;j<9;j++){
+      const x=(j%3-1)*r*.34,y=(Math.floor(j/3)-1)*r*.32;
+      Glow.draw(g,x,y,.26*r,'#55faff',.6+.35*Math.sin(t*3+j));
+      g.fillStyle='#a8ffff';g.beginPath();g.arc(x,y,.055*r,0,TAU);g.fill();
+    }
   },
   starfall(g, r, t) {
     // башенка из светящихся блоков и падающая фигура

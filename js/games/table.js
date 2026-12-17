@@ -27,7 +27,7 @@
   GAMES.table = {
     id: 'table', title: 'Карточный стол', icon: '🎴', color: '#e05a6a',
     tagline: 'Дурак, Очко и Хлопушка за 3D-столом',
-    roles: null, landscape: true,
+    roles: null, landscape: false,
     rules: [
       '<b>Дурак</b> (подкидной, 36 карт): ходи, отбивайся старшей картой той же масти или козырем. Не можешь — «Беру». Кто остался с картами — дурак 😄',
       '<b>Очко</b>: набери ближе к 21, но не больше. Валет 2, дама 3, король 4, туз 11. Два туза — «золотое очко». Играем до 5 побед.',
@@ -292,6 +292,30 @@
       // карты
       this.cardGeo = new T.PlaneGeometry(0.66, 0.96);
       this.backTex = this.canvasTex(256, 372, (g, w, hh) => { g.fillStyle = '#f4ece0'; this.rr(g, 0, 0, w, hh, 22); g.fill(); g.fillStyle = '#8a1e2e'; this.rr(g, 12, 12, w - 24, hh - 24, 16); g.fill(); g.strokeStyle = 'rgba(255,220,180,0.55)'; g.lineWidth = 3; for (let i = -hh; i < w; i += 18) { g.beginPath(); g.moveTo(i, 12); g.lineTo(i + hh, hh - 12); g.stroke(); g.beginPath(); g.moveTo(i + hh, 12); g.lineTo(i, hh - 12); g.stroke(); } g.fillStyle = '#f4ece0'; g.beginPath(); g.arc(w / 2, hh / 2, 38, 0, TAU); g.fill(); g.fillStyle = '#8a1e2e'; g.font = '700 46px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♥', w / 2, hh / 2 + 2); });
+      const themes=['Библиотека','У камина','Дождь','Северное сияние','Зелёное сукно'];
+      const select=h('<select class="room-select" aria-label="Оформление стола" style="position:absolute;z-index:4;right:12px;top:max(12px,env(safe-area-inset-top));max-width:32vw;background:#21162d;color:#ffe7b0;border:1px solid #b08c58;border-radius:10px;padding:9px;font-size:16px">'+themes.map(n=>'<option>'+n+'</option>').join('')+'</select>');
+      this.el.appendChild(select);
+      const original=sc.background, originalBack=this.backTex;
+      const room=new Image();
+      const applyTheme=()=>{
+        const i=select.selectedIndex;
+        Store.set('roomStyle',i);
+        floor.visible=i===4;
+        if(sc.background!==original)sc.background.dispose();
+        if(this.backTex!==originalBack)this.backTex.dispose();
+        sc.background=original;this.backTex=originalBack;
+        top.material[1].color.set([0xff9a90,0xf89a54,0x89abff,0x75baff,0xffffff][i]);
+        if(i!==4&&room.naturalWidth){
+          const crop=(g,w,h)=>g.drawImage(room,i%2*room.width/2,Math.floor(i/2)*room.height/2,room.width/2,room.height/2,0,0,w,h);
+          sc.background=this.canvasTex(1024,768,crop);
+          this.backTex=this.canvasTex(256,372,(g,w,h)=>{crop(g,w,h);g.strokeStyle='#ffe0a0';g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);});
+        }
+        for(const obj of Object.values(this.cards||{}))obj.traverse(m=>{if(m.material?.map===this.prevBack&&this.prevBack)m.material.map=this.backTex;});
+        this.prevBack=this.backTex;
+      };
+      select.selectedIndex=Store.get('roomStyle',0);
+      select.onchange=applyTheme;this.prevBack=originalBack;room.onload=applyTheme;room.src='art/story/cozy.jpg';
+      this.cleanRoom=()=>{room.onload=null;if(sc.background!==original)sc.background.dispose();originalBack.dispose();};
       this.cards = {};
       for (const c of ALL) this.cards[c] = this.makeCard(c);
       // хлопушка-барабан
@@ -344,7 +368,7 @@
         this.scene.add(m); this.conf.push(m);
       }
     }
-    resize() { if (!this.renderer) return; const w = innerWidth, hh = innerHeight; this.renderer.setSize(w, hh, false); this.cam.aspect = w / hh; const portrait = hh > w, short = !portrait && hh < 520; this.short = short; this.cam.fov = portrait ? 70 : short ? 54 : 45; this.cam.position.set(0, portrait ? 7.6 : short ? 5.6 : 5.6, portrait ? 6.4 : short ? 3.3 : 5.2); this.cam.lookAt(0, 0, short ? 0.2 : 0.5); this.cam.updateProjectionMatrix(); }
+    resize() { if (!this.renderer) return; const w = innerWidth, hh = innerHeight; this.renderer.setSize(w, hh, false); this.cam.aspect = w / hh; const portrait = hh > w, short = !portrait && hh < 520; this.short = short; this.cam.fov = portrait ? 67 : short ? 54 : 45; this.cam.position.set(0, portrait ? 7.6 : short ? 5.6 : 5.6, portrait ? 6.4 : short ? 3.3 : 5.2); this.cam.lookAt(0, 0, short ? 0.2 : 0.5); this.cam.updateProjectionMatrix(); }
 
     // раскладка карт по состоянию
     place(c, x, y, z, rx, ry, rz, show = true) { const m = this.cards[c]; if (!m) return; m.visible = show; m.userData.tp.set(x, y, z); m.userData.tr.set(rx, ry, rz); }
@@ -446,7 +470,7 @@
     resync() { if (this.ctx.isHost && this.S) this.broadcast(); }
     destroy() {
       if (this._resize) removeEventListener('resize', this._resize);
-      if (this.renderer) { this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss(); }
+      this.cleanRoom?.(); if (this.renderer) { this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss(); }
     }
   }
 })();

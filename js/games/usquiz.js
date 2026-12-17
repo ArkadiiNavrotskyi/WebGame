@@ -242,13 +242,14 @@
       switch (d.a) {
         case 'S': this.apply(d.S); break;
         case 'mode': if (host && (this.S.phase === 'menu' || this.S.phase === 'end')) this.start(d.mode); break;
-        case 'ans': if (host) this.gotAnswer(d.side, d.v); break;
+        case 'skip': if(host && d.i===this.S.i && ['answer','write'].includes(this.S.phase)){ this.S.skips=(this.S.skips||0)+1;this.nextQ(); } break;
+        case 'ans': if (host && this.S.i===d.i) this.gotAnswer(d.side, d.v); break;
         case 'q': if (host && this.S.phase === 'write' && this.S.author === d.side) { this.S.q = d.q; this.S.phase = 'answer'; this.broadcast(); } break;
         case 'next': if (host && this.S.phase === 'reveal') this.nextQ(); break;
         case 'menu': if (host) { this.S = { phase: 'menu', i: 0 }; this.broadcast(); } break;
       }
     }
-    ask(a, extra = {}) { const m = { a, side: this.side, ...extra }; if (this.ctx.isHost) this.onMsg(m); else this.ctx.send(m); }
+    ask(a, extra = {}) { const m = { a, i:this.S.i, side: this.side, ...extra }; if (this.ctx.isHost) this.onMsg(m); else this.ctx.send(m); }
 
     apply(S) {
       const prev = this._key;
@@ -276,7 +277,7 @@
       const hst = Store.get('us_hist', []);
       hst.push({ d: Date.now(), mode: S.mode, pct }); Store.set('us_hist', hst.slice(-30));
     }
-    pct() { const S = this.S; return Math.round(((S.score.m + (S.score.A + S.score.B) / 2) / Math.max(1, S.total)) * 100); }
+    pct() { const S = this.S; return Math.round(((S.score.m + (S.score.A + S.score.B) / 2) / Math.max(1, S.total-(S.skips||0))) * 100); }
     burst(n) { for (let i = 0; i < n; i++) this.hearts.push({ x: rand(0.2, 0.8), y: 1.05, vy: rand(0.12, 0.3), s: rand(10, 26), ph: rand(0, TAU), c: pick(['#ff8fb8', '#ffb3d6', '#ff6b9c', '#ffd27a', '#c9a6ff']), t: 0 }); }
 
     // ================= Экраны =================
@@ -328,6 +329,16 @@
           <button class="btn" id="usAgain">Ещё раунд ✦</button></div>`;
       }
       el.innerHTML = html;
+      if(['answer','write','reveal'].includes(S.phase)){
+        const card=el.querySelector('.us-card'), j=(S.i-1)%9;
+        const image=document.createElement('div');image.className='us-paint';
+        image.style.backgroundPosition=(j%3)*50+'% '+Math.floor(j/3)*50+'%';
+        card.prepend(image);
+        if(S.phase!=='reveal'){
+          const skip=h('<button class="btn ghost">Пропустить вопрос</button>');
+          skip.onclick=()=>this.ask('skip');card.appendChild(skip);
+        }
+      }
       el.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { SFX.play('click'); this.ask('mode', { mode: b.dataset.mode }); }));
       el.querySelectorAll('[data-me]').forEach((b) => (b.onclick = () => { SFX.play('pop'); this.my.me = +b.dataset.me; this.render(); }));
       el.querySelectorAll('[data-guess]').forEach((b) => (b.onclick = () => { SFX.play('chime'); this.my.guess = +b.dataset.guess; this.ask('ans', { v: { ...this.my } }); }));

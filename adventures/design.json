@@ -1,0 +1,181 @@
+{
+  "monster": {
+    "title": "Пип и Бум • Праздник эха",
+    "roles": [
+      "Пип",
+      "Бум"
+    ],
+    "color": "#ffba42",
+    "intro": "В долине пропали звуки. Один друг слышит то, что видит другой. Соберите голос праздника вместе.",
+    "cast": [
+      "pip-idle",
+      "bum-idle"
+    ],
+    "objects": [
+      "plate-up bridge plate-down",
+      "crate lever-left key",
+      "bell drum trumpet",
+      "bubble key portal",
+      "carrot plum cherry berry",
+      "wind leaf cloud",
+      "lever-left lever-right moon",
+      "star sun moon cloud"
+    ],
+    "anchors": [
+      [
+        25,
+        72
+      ],
+      [
+        53,
+        68
+      ],
+      [
+        80,
+        70
+      ]
+    ],
+    "ui": "paw hint undo pack"
+  },
+  "city": {
+    "title": "Город между эпохами",
+    "roles": [
+      "Лео • 1926",
+      "Ева • 2026"
+    ],
+    "color": "#ffcb93",
+    "intro": "Письма приходят на один и тот же вокзал с разницей в сто лет. Решите, кому достанется последнее воспоминание города.",
+    "cast": [
+      "leo",
+      "eve"
+    ],
+    "objects": [
+      "watch letter photo",
+      "diary orrery photo",
+      "gear blueprint watch",
+      "piano diary photo",
+      "lamp photo key",
+      "blueprint key diary",
+      "hands watch gear",
+      "prism letter lamp"
+    ],
+    "ui": "hourglass lens bag time"
+  },
+  "aurora": {
+    "title": "Экспедиция «Аврора»",
+    "roles": [
+      "Полярник",
+      "Оператор"
+    ],
+    "color": "#82e5d8",
+    "intro": "В полночь станция повторяет последние минуты закрытой экспедиции. Соберите послание, которое спрятало сияние.",
+    "cast": [
+      "walk0",
+      "operator"
+    ],
+    "objects": [
+      "radio lamp map",
+      "tape radio battery",
+      "ice scope lamp",
+      "map kit camera",
+      "lamp battery compass",
+      "telescope stars compass",
+      "crystal radio tape"
+    ],
+    "ui": "radar headset camera power"
+  },
+  "bureau": {
+    "title": "Бюро невозможных дел",
+    "roles": [
+      "Детектив",
+      "Архивист"
+    ],
+    "color": "#f1d4b3",
+    "intro": "Пять необъяснимых происшествий. В каждом деле есть свидетель, противоречие и ненужная зацепка.",
+    "cast": [
+      "detective",
+      "archivist"
+    ],
+    "objects": [
+      "guard painting camera",
+      "courier envelope print",
+      "clerk key watch",
+      "binder book print",
+      "conductor ticket camera"
+    ],
+    "ui": "folder search pin type"
+  },
+  "keys": {
+    "title": "Два ключа • Новая книга",
+    "roles": [
+      "Путник",
+      "Хранитель"
+    ],
+    "color": "#f5cf75",
+    "intro": "В саду осталась ещё одна дверь. По одну сторону живые механизмы, по другую — книга, которая помнит их устройство.",
+    "cast": [
+      "traveller",
+      "keeper"
+    ],
+    "objects": [
+      "slab sun-key book",
+      "book glow moon-key",
+      "gear lever bell",
+      "mirror glow book",
+      "bridge lift lever",
+      "gear moon-key glow",
+      "bell book glow",
+      "sun-key heart moon-key"
+    ],
+    "ui": "hint undo"
+  },
+  "maze": {
+    "title": "Слепой лабиринт • Четыре искры",
+    "roles": [
+      "Ходок",
+      "Штурман"
+    ],
+    "color": "#99d5bb",
+    "intro": "У ходока есть фонарь, но нет карты. Штурман знает повороты, но не видит имён каменных стражей.",
+    "cast": [
+      "front",
+      "compass"
+    ],
+    "objects": [
+      "owl lamp open",
+      "owl fish map",
+      "fish key torch",
+      "moon owl plate",
+      "owl moon closed",
+      "fish moon lamp",
+      "moth moon key",
+      "moth open torch"
+    ],
+    "ui": "hint undo"
+  },
+  "atlas": {
+    "title": "Небесный атлас",
+    "color": "#9dcafb",
+    "intro": "Открытки за восстановленные созвездия. Показывайте после решения, чтобы линии рисунка не подсказывали маршрут."
+  },
+  "protocol": {
+    "title": "Аварийный протокол",
+    "color": "#d7a4ff",
+    "intro": "Визуальные состояния станции. Четыре стартовых модуля, четыре варианта для будущего расширения."
+  },
+  "tales": {
+    "title": "Переплёт судеб",
+    "color": "#ffe196",
+    "intro": "Пять иллюстрированных финалов, сцена выбора сказки и две сюжетные вставки."
+  },
+  "quiz": {
+    "title": "Ты и я",
+    "color": "#ffa9bd",
+    "intro": "Тематические иллюстрации для восьми категорий вопросов."
+  },
+  "covers": {
+    "title": "Обложки, рамки и пиктограммы",
+    "color": "#dbbfff",
+    "intro": "Прозрачные рамки и кнопки можно накладывать поверх арта. Кадры концовок держите вне меню."
+  }
+}

@@ -223,8 +223,8 @@
       const R = this.R; if (!R || ROOMS[R.room].kind !== 'heart' || R.done) return;
       if (R.heart && R.altar) {
         R.hold += dt;
-        if (Math.floor(R.hold * 4) !== Math.floor((R.hold - dt) * 4)) this.push();
         if (R.hold >= 3) { R.done = true; R.open = true; Store.set('keys_done', true); Store.set('keys_room', 0); this.push(); this.fx({ t: 'finale' }); }
+        else if (Math.floor(R.hold * 4) !== Math.floor((R.hold - dt) * 4)) this.push();
       } else if (R.hold > 0) { R.hold = 0; this.push(); }
     }
 

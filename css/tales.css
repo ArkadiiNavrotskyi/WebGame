@@ -1,0 +1,46 @@
+.tales{position:absolute;inset:0;overflow:auto;color:#fff6da;background:linear-gradient(#09102066,#080b18ef),url(../art/story/cozy.jpg) left bottom/200% 200%;font:18px/1.4 Georgia,serif;padding:max(14px,env(safe-area-inset-top)) 12px max(32px,env(safe-area-inset-bottom));text-align:center}
+.folio{max-width:1050px;margin:auto;background:#0b1424ed;border:1px solid #bc9859;border-radius:18px;padding:24px}
+.tales header,.tales summary,.tales b{color:#ffdc92;cursor:pointer}
+.tales h2{font:normal clamp(27px,4vw,48px) Georgia;margin:10px}
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:22px auto}
+.tales i,.us-paint{display:block;background-size:300% 300%;border-radius:12px}
+.tales .location,.us-paint{background-image:url(../art/story/places.jpg)}
+.tales .person{background-image:url(../art/story/people.jpg)}
+.tales .scene{position:relative}
+.scene .location{aspect-ratio:1.55;border:2px solid #c6a776}
+.scene .person{width:28%;aspect-ratio:1;position:absolute;bottom:5%;left:4%;border:3px solid #f2d79a;border-radius:50%;animation:turnLeaf .45s}
+.scene strong{position:absolute;right:4%;bottom:6%;padding:5px 10px;background:#070914dd;border-radius:10px}
+.tales .bag{background:#ffffff0c;text-align:left;padding:8px 15px;margin:6px;border-left:2px solid #d1ac6e}
+.tales button,.tales summary{border:1px solid #bc965d;border-radius:10px;padding:8px;color:#ffebbd;background:#172438;font:17px Georgia;min-height:46px;margin:3px;cursor:pointer}
+.tales button.chosen{background:#f8cf85;color:#2a1a0a;box-shadow:0 0 14px #ffc25766}
+.tales .choices button:has(i){width:30%;vertical-align:top;padding:4px}
+.tales button i{aspect-ratio:1.4;margin-bottom:6px}
+.tales button i.person{aspect-ratio:1}
+.tales .note{color:#b4d9ef;margin:14px auto}
+.tales h3{margin:3px 0 14px;font-weight:normal;color:#ffd790}
+#gameui .us-card{background:linear-gradient(#121330ac,#0b1028ed),url(../art/story/cozy.jpg) right bottom/200% 200%;border-color:#dbb17199}
+.us-paint{height:clamp(76px,19dvh,168px);margin:0 0 12px;animation:turnLeaf .45s}
+#gameui .us-opt{font-size:17px;min-height:46px;background:#131632dd}
+@keyframes turnLeaf{from{opacity:.2;transform:translateY(7px)}}
+@media(max-width:720px){.spread{display:block}.folio{padding:12px}.tales header{font-size:13px;padding:8px 0 0 32px}.tales .scene{max-width:330px;margin:auto}.tales button{font-size:16px}.tales .bag{font-size:16px}.tales h3{margin-top:18px}}
+@media(prefers-reduced-motion:reduce){.scene .person,.us-paint{animation:none}}
+
+.navigator{position:absolute;inset:0;overflow:auto;background:linear-gradient(#050f2999,#050f2955),url(../art/worlds/space.jpg) center/cover;color:#e1fbff;text-align:center;font:18px/1.45 'Segoe UI',sans-serif;padding: max(65px,env(safe-area-inset-top)) 10px 40px}
+.navbox{margin:auto;width:min(600px,100%);padding:22px 12px;background:#051529df;border:1px solid #65d6e4;border-radius:24px;box-shadow:0 0 44px #34bcfc35}
+.navbox small{letter-spacing:2px;color:#90e6ed}
+.navbox button,.codes b{min-height:46px;padding:9px 12px;border:1px solid #68b9c9;border-radius:12px;background:#0b283c;color:#dcfaff;font-size:17px;margin:5px;cursor:pointer}
+.navbox .pads{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,360px);margin:15px auto}
+.pads button{aspect-ratio:1;font-size:32px;background:radial-gradient(#2d7289,#081630)}
+.navbox .lit,.codes .hot{background:#abf9ff;color:#031d3e;box-shadow:0 0 18px #66dcfa99}
+.codes{display:flex;flex-wrap:wrap;justify-content:center}
+.codes b{font-size:24px;margin:3px}
+@media(orientation:landscape) and (max-height:540px){.navigator{padding:10px 62px}.navbox .pads{width:210px}.navbox h2,.navbox p{margin:4px}.pads button{font-size:21px}}
+
+@media(orientation:portrait){
+ #gameui .room-select{top:auto!important;bottom:max(16px,env(safe-area-inset-bottom));left:10px;right:auto!important;max-width:42vw!important}
+ #gameui #tbTop{max-width:72vw;white-space:normal!important;text-align:center;font-size:16px!important}
+ #gameui #tbMsg{top:100px!important;font-size:17px!important;background:#100d23d9;padding:8px;border-radius:12px}
+ #gameui #tbMsg:empty{display:none}
+ #gameui #tbOv .panel{max-height:65dvh}
+}
+@media(min-width:800px) and (max-height:760px){.navigator{padding-top:14px}.navbox .pads{width:270px}.tales .scene{max-width:370px;margin:auto}}
