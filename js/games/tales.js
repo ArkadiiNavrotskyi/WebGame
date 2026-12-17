@@ -55,6 +55,7 @@ const Tales=(()=>{
    return {bags,where,lines,used,won:used.includes(4)};
  }
  const art=(type,n)=>`<i class="${type}" style="background-position:${n%3*50}% ${Math.floor(n/3)*50}%"></i>`;
+ const END=['crown','portrait','bell','song','sky'],pic=(n,c='')=>'<img class="tale-pic '+c+'" src="adventures/tales/assets/'+n+'.jpg" alt="" loading="lazy">';
  const button=(cmd,txt,on=false)=>`<button data-tale="${cmd}" class="${on?'chosen':''}">${txt}</button>`;
  function create(ctx){
    const host=ctx.isHost,role=ctx.role==='world'?0:1,key='tales1';
@@ -68,11 +69,11 @@ const Tales=(()=>{
        cast.map((a,j)=>button('w'+j,art('person',a)+people[a],s.who===j)).join('')+
        '<div class="verbs">'+rules.map((v,j)=>r.used.includes(j)?'':button('a'+j,v[2],s.action===j)).join('')+button('a-1','Встреча',s.action===-1)+'</div>';
      root.innerHTML=`<div class="folio"><header>ПЕРЕПЛЁТ СУДЕБ　·　${s.n+1} / 5</header>
-       <h2>${title}</h2><div>${goal}</div>
+       ${s.f.length?'':pic(s.n%2?'tree':'book','intro')}<h2>${title}</h2><div>${goal}</div>
        <div class="spread"><div><div class="scene">${art('location',pl)}${art('person',cast[who])}<strong>${places[pl]}</strong></div>
        <p>${r.lines.at(-1)||'Пока книга пуста. Обсудите, где начать поиски.'}</p>
        ${cast.map((x,j)=>`<div class="bag"><b>${people[x]}</b> · ${places[r.where[j]]||'в пути'}<br>${r.bags[j].join(' · ')||'Нет находок'}</div>`).join('')}</div>
-       <div>${r.won?`<h2>Глава завершена</h2>${button('next',s.n===4?'Начать новую книгу':'Следующая глава')}`:`<h3>${role?'Выберите героя и действие':'Выберите место действия'}</h3>
+       <div>${r.won?`${pic(END[s.n],'end')}<h2>Глава завершена</h2>${button('next',s.n===4?'Начать новую книгу':'Следующая глава')}`:`<h3>${role?'Выберите героя и действие':'Выберите место действия'}</h3>
        <div class="choices">${opts}</div>
        <p>${places[s.place]||'…'} · ${people[cast[s.who]]||'…'} · ${s.action===-1?'Встреча':rules[s.action]?.[2]||'…'}</p>
        <div class="note">${s.note|| (s.ready[1-role]?'Напарник готов':'Встреча позволяет выбранному герою перенять находки другого. Выберите место, где находится другой герой.')}</div>
@@ -146,6 +147,8 @@ if(typeof window!=='undefined')(()=>{
    const pick=()=>Array.from(crypto.getRandomValues(new Uint32Array(9)),(x,j)=>[x,j]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
    const fresh=(level,limit)=>({level,limit,time:limit,grid:pick(),order:pick().slice(0,3+level%4),hits:[],error:'',votes:[false,false],paused:false});
    let s=host?Store.get(key,null)||{level:-1}:null,revision=0;
+   const CARDS=['fox','whale','crane','ship','crown','bear','dragon','swans'],MOD=['glyph','mirror','rings','sum'];
+   const img=(n,c)=>'<img class="nav-pic '+c+'" src="adventures/'+(atlas?'atlas':'protocol')+'/assets/'+n+'.jpg" alt="">';
    const mirror=j=>j+2-2*(j%3);
    const tile=(v,cmd,active=false)=>`<button data-nav="${cmd}" class="${active?'lit':''}">${v}</button>`;
    const names=atlas?['Небесный атлас','Звёздная мозаика']:['Спектр','Зеркало','Сдвиг частоты','Сумма десять'];
@@ -189,7 +192,7 @@ if(typeof window!=='undefined')(()=>{
    function screen(){
      if(s.level===-1)return `<p>${atlas?'Один видит карту, другой знает путь. В мозаике по очереди передавайте друг другу координаты.':'Оператор видит панель, аналитик — инструкцию. Обсуждайте каждый сигнал вслух.'}</p>
      ${tile(atlas?'Небесный атлас':'Без таймера','relax')}${atlas?tile('Звёздная мозаика','mosaic'):tile('120 секунд на модуль','timer')}`;
-     if(s.level===8)return '<h2>'+(atlas?'Карта неба восстановлена':'Станция на связи')+'</h2>'+tile('Ещё раз','menu');
+     if(s.level===8)return (atlas?'<div class="nav-cards">'+CARDS.map(n=>img(n,'card')).join('')+'</div>':img('core','wide'))+'<h2>'+(atlas?'Карта неба восстановлена':'Станция на связи')+'</h2>'+tile('Ещё раз','menu');
      if(s.paused)return tile('Продолжить','pause');
      if(s.limit&&!s.time)return tile('Повторить модуль','retry');
      const k=kind(),j=s.hits.length,mosaic=atlas&&k===1,turn=mosaic?j%2:0;
@@ -197,7 +200,8 @@ if(typeof window!=='undefined')(()=>{
      ['Передайте символы оператору по порядку.','Передайте координаты в отражении. А меняется с В, Б остаётся.','К каждому числу прибавьте 2. После 9 идёт 1.','Назовите дополнение каждого числа до 10.'][k];
      const buttons=(!mosaic&&side===1)?'':coords.map((c,n)=>tile(mosaic||(!atlas&&k===1)?c:(!atlas&&k>1?s.grid[n]+1:chars[s.grid[n]]),'pad'+n,s.hits.includes(n))).join('');
      const list=()=>s.order.map((x,z)=>`<b class="${z===j?'hot':''}">${(x===null||(mosaic&&z%2===side))?'?':mosaic||(!atlas&&k===1)?coords[x]:!atlas&&k>1?x+1:chars[x]}</b>`).join('');
-     return `<h2>${names[k]} · ${s.level+1}/8</h2><div>${s.limit?'<span class="seconds">'+s.time+'</span> с · ':''}Сигналы ${j} / ${s.hits.length===j&&s.order?s.order.length:s.count}</div>
+     const solved=j===(s.order?.length??s.count);
+     return `${atlas?(solved?img(CARDS[s.level%8],'wide'):''):img(MOD[k],'wide')}<h2>${names[k]} · ${s.level+1}/8</h2>${atlas&&solved?'<p>Созвездие восстановлено.</p>':''}<div>${s.limit?'<span class="seconds">'+s.time+'</span> с · ':''}Сигналы ${j} / ${s.hits.length===j&&s.order?s.order.length:s.count}</div>
      ${mosaic||side===1?'<p>'+guide+'</p><div class="codes">'+list()+'</div>':''}
      ${mosaic||side===0?'<div class="pads">'+buttons+'</div>':''}
      <p>${s.error}</p>${j===(s.order?.length??s.count)?tile(s.votes[side]?'Ждём напарника':'Подтвердить вместе','lock'):turn===side?'Ваш ход':'Ход напарника'}

@@ -153,6 +153,7 @@
     one: ['Один угадал, второй — учится.', 'Половина телепатии — тоже телепатия.', 'Кто-то тут явно внимательнее…', 'Почти! Ещё пара свиданий — и выучите.', 'Счёт открыт, догоняйте!'],
     none: ['Ничего не угадали — зато сколько нового узнали!', 'Противоположности притягиваются, да?', 'Ну хотя бы весело.', 'Это был тест на сюрприз. Вы прошли.', 'Будет о чём поговорить в Discord!', 'Обсудите. Желательно не ссорясь.', 'Ладно, это был сложный вопрос. Наверное.', 'Вы так друг друга удивляете — это же прекрасно.'],
   };
+  const QPIC = { mix: 'travel', light: 'breakfast', deep: 'memories', us: 'cinema', jokes: 'games', long: 'fantasy', custom: 'art' };
   const MODES = {
     mix: { icon: '✨', name: 'Всё подряд', desc: '10 вопросов обо всём', cats: ['light', 'deep', 'fun', 'dream', 'us', 'jokes'], n: 10 },
     light: { icon: '🍓', name: 'Лёгкие', desc: 'Вкусы, привычки и глупости', cats: ['light', 'fun'], n: 10 },
@@ -286,7 +287,7 @@
       let html = '';
       if (S.phase === 'menu') {
         html = `<div class="panel us-card"><h2>💞 Ты и я</h2><p class="sub">${this.nm('A')} и ${this.nm('B')}: насколько вы знаете друг друга? Выберите режим:</p>
-          <div class="us-modes">${Object.entries(MODES).map(([id, m]) => `<button class="us-mode" data-mode="${id}"><span class="i">${m.icon}</span><b>${m.name}</b><span>${m.desc}</span></button>`).join('')}</div>
+          <div class="us-modes">${Object.entries(MODES).map(([id, m]) => `<button class="us-mode" data-mode="${id}"><img class="us-pic" src="adventures/quiz/assets/${QPIC[id]}.jpg" alt="" loading="lazy"><b>${m.name}</b><span>${m.desc}</span></button>`).join('')}</div>
           ${this.histHtml()}</div>`;
       } else if (S.phase === 'write') {
         const mine = S.author === this.side;
