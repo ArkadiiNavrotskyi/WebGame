@@ -1,0 +1,11 @@
+Use case: precise-object-edit. Perform a localized COLOR CORRECTION on image 2 (Garok's model sheet), preserving its design and details exactly. The orc is currently too brown and tan. Replace skin pigment with a clearly visible muted sage grey-green (base #92987A, highlights #B6BA97, shadow #626950). Think of silvery olive leaves or grey sage. The subtle green hue MUST BE VISIBLE against the orange parchment. Change ONLY his skin and FIRST painted color swatch at bottom right. Every area of bare skin in all 4 depictions must have the new pigment: bald scalp down to brow, cheeks, chin, ears, nose, neck, forearms, fingers and palms. Keep a slight rosy blush on the tip of the nose and gentle amber reflections just around the embers. Do not leave any tan/beige human skin. No overall tint. Keep bronze, shirt sleeves and paper warm. Keep kindly facial expression, large upward ivory tusks, pointed ears, red beard and moustache, hair, clothes, jewelry, glowing armor, hands, poses, proportions and silhouettes exactly as in image 2. All four views and seven paint chips stay in the exact same layout, three FULL standing figures and one bust, all boots visible. Landscape 3:2. No new content.
+Image 1 style_ref_01.webp is solely a reference for the hand drawn ink and paint technique. Image 2 is the only image to edit. Image 3 is supporting brushwork reference only, ignore old character colors therein. 
+Classic hand-drawn storybook fairytale illustration, like a frame from a traditional
+2D animated fairytale film. Warm sepia-brown ink outlines with varied line weight
+(never black). Gouache and watercolor fills with visible paper grain and dry-brush
+texture. Soft cel shading in 2-3 tones, warm cream highlights. Muted jewel palette:
+royal purple, indigo, crimson, ochre, gold, on a warm parchment undertone.
+Expressive friendly faces, large eyes, clear silhouettes, golden ornamental details.
+Match the attached style reference exactly in line, texture and color.
+No photorealism, no anime, no 3D render, no flat vector, no text, no frame, no watermark.
+Apply the requested sage olive-grey skin to all the figures in image 2 including the large portrait.
