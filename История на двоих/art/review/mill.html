@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мельница у Зимнего ручья · Просмотр ресурсов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1f1d35;color:#fff1d6;text-align:center;font:16px system-ui}main{margin:2vh auto 6vh;width:min(97%,1480px)}h1{font:normal clamp(24px,4vw,46px) Georgia;margin:.4em}small{letter-spacing:.16em;color:#f4af4c}nav,section{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center;margin:16px auto}button,select{border:1px solid #887693;background:#393563;color:#fff1d6;font:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}button[aria-pressed=true],button:hover{color:#321f2a;background:#f7c276}canvas{width:100%;display:block;border-radius:9px;background:#302e4b}input{width:min(48vw,640px);accent-color:#f4af4c}#fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}a{color:inherit;text-decoration:none;font-size:14px}a:hover{text-decoration:underline}p{font-size:14px;color:#d2cbe5}h2{font:normal 28px Georgia}#fx canvas{margin-bottom:6px}
+</style>
+<main><small>ИСТОРИЯ НА ДВОИХ</small><h1>Мельница у Зимнего ручья</h1>
+<nav></nav><canvas id="scene" width="1920" height="1080"></canvas>
+<section><button id="all" aria-pressed="false">Весь уровень</button><span>Камера</span><input id="pan" type="range" min="0" max="2880" value="920" aria-label="Камера"><button id="stop">Пауза</button></section>
+<p id="info">Загрузка рисунков…</p>
+<h2>Текстуры эффектов</h2><div id="fx"></div><p>Нажмите на эффект, чтобы открыть PNG. Для просмотра всей сцены используйте кнопку «Весь уровень».</p>
+</main>
+<script>
+const data={"bg_l1_sky":["bg/bg_l1_sky.png",[[0,-120,4800,1200]],null,null],"bg_l2_ridge_a":["bg/bg_l2_ridge_a.png",[[0,35,2400,788]],[0,0,1086,355],null],"bg_l2_ridge_b":["bg/bg_l2_ridge_b.png",[[2400,35,2400,788]],[1,0,1086,355],null],"bg_l3_forest_a":["bg/bg_l3_forest_a.png",[[0,-5,2400,880]],[0,0,1086,724],null],"bg_l3_forest_b":["bg/bg_l3_forest_b.png",[[2400,-5,2400,880]],[1,0,1086,724],null],"bg_l4_brook_a":["bg/bg_l4_brook_a.png",[[0,412,2400,544]],[0,0,1086,569],null],"bg_l4_brook_b":["bg/bg_l4_brook_b.png",[[2400,412,2400,544]],[1,0,1086,569],null],"bg_l6_foreground_a":["bg/bg_l6_foreground_a.png",[[0,936,2400,147]],[0,0,1086,401],null],"bg_l6_foreground_b":["bg/bg_l6_foreground_b.png",[[2400,936,2400,147]],[1,0,1086,401],null],"bg_l4_mill":["bg/bg_l4_mill.png",[[1558,568,404,334]],null,null],"prop_wheel":["props/prop_wheel.png",[[1920,650,240,240]],null,null],"bg_l5_bank":["bg/bg_l5_bank.png",[[0,889,1600,212],[1600,889,1600,212,-1],[3200,889,1600,212]],null,null],"bg_l5_ledge":["bg/bg_l5_ledge.png",[[2325,335,1280,71],[3756,335,1048,71]],null,null],"bg_l5_block":["bg/bg_l5_block.png",[],null,null],"bg_l5_bridge":["bg/bg_l5_bridge.png",[],null,null],"bg_l4_arch":["bg/bg_l4_arch.png",[[2329,370,1273,539],[3758,370,1045,539]],null,null],"prop_lift_frame":["props/prop_lift_frame.png",[[3580,100,200,806]],null,null],"prop_lift_platform":["props/prop_lift_platform.png",[[3598,896,164,34]],null,null],"prop_lift_chain":["props/prop_lift_chain.png",[[3624,176,12,96],[3724,176,12,96]],null,null],"prop_lantern":["props/prop_lantern.png",[[589,702,62,200],[1149,702,62,200],[2669,142,62,200],[3269,142,62,200],[3969,142,62,200],[4669,142,62,200]],null,null],"prop_lantern_flame":["props/prop_lantern_flame.png",[[614,747,12,20],[1174,747,12,20],[2694,187,12,20],[3294,187,12,20],[3994,187,12,20],[4694,187,12,20]],null,null],"prop_lever_up":["props/prop_lever_up.png",[[3423,241,120,100]],null,null],"prop_lever_down":["props/prop_lever_down.png",[[3423,241,120,100]],null,null],"prop_gate_closed":["props/prop_gate_closed.png",[[4465,40,300,305]],null,null],"prop_gate_blue":["props/prop_gate_blue.png",[[4465,40,300,305]],null,null],"prop_gate_gold":["props/prop_gate_gold.png",[[4465,40,300,305]],null,null],"prop_gate_open":["props/prop_gate_open.png",[[4465,40,300,305]],null,null],"prop_crystal_cold":["props/prop_crystal_cold.png",[[1392,799,116,104]],null,null],"prop_crystal_lit":["props/prop_crystal_lit.png",[[1392,799,116,104]],null,null],"prop_mark_dim":["props/prop_mark_dim.png",[[2236,671,58,58],[2186,491,58,58]],null,null],"prop_mark_lit":["props/prop_mark_lit.png",[[2236,671,58,58],[2186,491,58,58]],null,null],"prop_rune_cold_dim":["props/prop_rune_cold_dim.png",[[4101,215,98,127]],null,null],"prop_rune_cold_lit":["props/prop_rune_cold_lit.png",[[4101,215,98,127]],null,null],"prop_rune_warm_dim":["props/prop_rune_warm_dim.png",[[4341,215,98,127]],null,null],"prop_rune_warm_lit":["props/prop_rune_warm_lit.png",[[4341,215,98,127]],null,null],"prop_step_form_1":["props/prop_step_form_1.png",[[2188,686,154,39],[2128,504,174,44]],null,null],"prop_step_form_2":["props/prop_step_form_2.png",[[2188,686,154,39],[2128,504,174,44]],null,null],"prop_step_form_3":["props/prop_step_form_3.png",[[2188,686,154,39],[2128,504,174,44]],null,null],"prop_step_form_4":["props/prop_step_form_4.png",[[2188,686,154,39],[2128,504,174,44]],null,null],"prop_step_whole":["props/prop_step_whole.png",[[2188,686,154,39],[2128,504,174,44]],null,null],"prop_step_cracked":["props/prop_step_cracked.png",[[2188,686,154,39],[2128,504,174,44]],null,null],"prop_fall_top_frozen":["props/prop_fall_top_frozen.png",[[2215,333,150,103,-1]],null,null],"prop_fall_mid_frozen":["props/prop_fall_mid_frozen.png",[[2215,436,150,309,-1]],null,null],"prop_fall_bottom_frozen":["props/prop_fall_bottom_frozen.png",[[2215,745,150,159,-1]],null,null],"prop_fall_top_flow_1":["props/prop_fall_top_flow_1.png",[[2215,333,150,103,-1]],null,null],"prop_fall_mid_flow_1":["props/prop_fall_mid_flow_1.png",[[2215,436,150,309,-1]],null,null],"prop_fall_bottom_flow_1":["props/prop_fall_bottom_flow_1.png",[[2215,745,150,159,-1]],null,null],"prop_fall_top_flow_2":["props/prop_fall_top_flow_2.png",[[2215,333,150,103,-1]],null,null],"prop_fall_mid_flow_2":["props/prop_fall_mid_flow_2.png",[[2215,436,150,309,-1]],null,null],"prop_fall_bottom_flow_2":["props/prop_fall_bottom_flow_2.png",[[2215,745,150,159,-1]],null,null],"prop_fall_top_flow_3":["props/prop_fall_top_flow_3.png",[[2215,333,150,103,-1]],null,null],"prop_fall_mid_flow_3":["props/prop_fall_mid_flow_3.png",[[2215,436,150,309,-1]],null,null],"prop_fall_bottom_flow_3":["props/prop_fall_bottom_flow_3.png",[[2215,745,150,159,-1]],null,null],"prop_fall_top_flow_4":["props/prop_fall_top_flow_4.png",[[2215,333,150,103,-1]],null,null],"prop_fall_mid_flow_4":["props/prop_fall_mid_flow_4.png",[[2215,436,150,309,-1]],null,null],"prop_fall_bottom_flow_4":["props/prop_fall_bottom_flow_4.png",[[2215,745,150,159,-1]],null,null],"fx_fire":["fx/fx_fire.png",[],null,[4,2]],"fx_freeze":["fx/fx_freeze.png",[],null,[4,2]],"fx_steam":["fx/fx_steam.png",[],null,[3,2]],"fx_shard":["fx/fx_shard.png",[],null,null],"fx_snowflake":["fx/fx_snowflake.png",[],null,null],"fx_spark":["fx/fx_spark.png",[],null,null],"fx_rune":["fx/fx_rune.png",[],null,null],"fx_wave_blue":["fx/fx_wave_blue.png",[],null,null],"fx_wave_gold":["fx/fx_wave_gold.png",[],null,null],"prop_wheel_support":["props/prop_wheel_support.png",[[1930,731,220,172]],null,null],"prop_chute_frozen":["props/prop_chute_frozen.png",[[2064,614,225,49]],null,null],"prop_chute_flow":["props/prop_chute_flow.png",[[2064,614,225,49]],null,null]}
+const $=s=>document.querySelector(s), art='../../../art/twotale/', images={}, fx=[], load=[]
+let state=1, full=false, pause=matchMedia('(prefers-reduced-motion: reduce)').matches, time=0, last=0, angle=0
+const names=['Лёд','Течение','Ступени','Трещина','Подъёмник','Снежинка','Солнце','Ворота']
+const fxLabels=['Пламя','Заморозка','Пар','Осколок','Снежинка','Искра','Руна','Холодная волна','Тёплая волна']
+for(const hero of ['eira','garok'])data[hero]=['chars/'+hero+'_idle.png']
+for(const [key,[path]] of Object.entries(data)){
+ const im=new Image();images[key]=im
+ load.push(new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(path);im.src=art+path}))
+ if(key.startsWith('fx_')){
+  const a=document.createElement('a'), c=document.createElement('canvas')
+  c.width=c.height=200;a.href=im.src;a.append(c,fxLabels[fx.length]);$('#fx').append(a);fx.push([key,c.getContext('2d')])
+ }
+}
+function choose(i){
+ state=i; time=angle=0
+ $('#pan').value=[930,930,1450,1450,2450,2880,2880,2880][i]
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+}
+names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>choose(i);$('nav').append(b)})
+choose(1)
+const canvas=$('#scene'),g=canvas.getContext('2d')
+$('#all').onclick=()=>{full=!full;canvas.width=full?2880:1920;canvas.height=full?720:1080;$('#pan').disabled=full;$('#all').setAttribute('aria-pressed',String(full));$('#all').textContent=full?'Крупный план':'Весь уровень'}
+function status(){ $('#stop').textContent=pause?'Пуск':'Пауза' }
+$('#stop').onclick=()=>{pause=!pause;status()};status()
+function draw(k,spots,rot=0){
+ const im=images[k],r=data[k][2]||[0,0,im.width,im.height]
+ for(const [x,y,w,h,flip=1] of spots||data[k][1]){
+ g.save();g.translate(x+w/2,y+h/2);g.rotate(rot);g.scale(flip,1);g.drawImage(im,...r,-w/2,-h/2,w,h);g.restore()
+ }
+}
+function hero(id,x,y){
+ const n=Math.floor(time*5)%6,scale=150/280
+ g.drawImage(images[id],n%3*408,Math.floor(n/3)*420,408,420,x-204*scale,y-400*scale,408*scale,420*scale)
+}
+function render(now){
+ const dt=Math.min(.08,(now-last)/1000)
+ if(now-last<32){requestAnimationFrame(render);return}
+ last=now
+ const flowing=state===1||state>=4
+ if(!pause){time+=dt;if(flowing)angle+=dt*1.6}
+ const lift=state<4?900:state>4?340:900-560*Math.min(1,time/2.44)
+ g.setTransform(1,0,0,1,0,0)
+ if(full){g.scale(.6,.6);g.translate(0,120)}else g.translate(-Number($('#pan').value),60)
+ for(const k in data)if(/^bg_l[1-4]/.test(k))draw(k)
+ draw('prop_lift_frame')
+ g.save();g.beginPath();g.rect(3560,170,240,lift-170);g.clip()
+ for(let y=172;y<lift;y+=92)draw('prop_lift_chain',[[3624,y,12,96],[3724,y,12,96]])
+ g.restore()
+ draw('prop_wheel_support');draw(flowing?'prop_chute_flow':'prop_chute_frozen');draw('prop_wheel',null,angle)
+ for(const part of ['top','mid','bottom'])draw('prop_fall_'+part+'_'+(flowing?'flow_'+(1+Math.floor(time*9)%4):'frozen'))
+ draw('bg_l5_bank');draw('bg_l5_ledge')
+ draw('prop_lift_platform',[[3598,lift-4,164,34]])
+ draw('prop_lantern');draw('prop_lantern_flame')
+ draw('prop_gate_'+(state===7?'open':state===6?'gold':state===5?'blue':'closed'))
+ draw('prop_rune_cold_'+([5,7].includes(state)?'lit':'dim'));draw('prop_rune_warm_'+(state>=6?'lit':'dim'))
+ draw('prop_lever_'+(state>=4?'up':'down'));draw('prop_crystal_'+(state?'lit':'cold'))
+ if(state===2||state===3)draw('prop_step_'+(state===3?'cracked':time<.6?'form_'+(1+Math.floor(time/.15)):'whole'))
+ else draw('prop_mark_'+(state?'lit':'dim'))
+ hero('eira',state>=5?4090:state===4?3370:state===2?2215:1090,state>=4?340:state===2?520:900)
+ hero('garok',state>=5?4330:state===4?3680:state===3?2265:1270,state>=4?lift:state===3?700:900)
+ draw('bg_l6_foreground_a');draw('bg_l6_foreground_b')
+ for(const [k,c] of fx){
+  const im=images[k],[nx,ny]=data[k][3]||[1,1],n=Math.floor(time*8)%(nx*ny),w=im.width/nx,h=im.height/ny
+  c.clearRect(0,0,200,200);c.drawImage(im,n%nx*w,Math.floor(n/nx)*h,w,h,12,12,176,176)
+ }
+ requestAnimationFrame(render)
+}
+Promise.all(load).then(()=>{$('#info').textContent='Просмотр слоёв и состояний по разметке уровня. Свет, физику и частицы добавит движок.';requestAnimationFrame(render)}).catch(p=>$('#info').textContent='Ошибка загрузки '+p)
+</script></html>
