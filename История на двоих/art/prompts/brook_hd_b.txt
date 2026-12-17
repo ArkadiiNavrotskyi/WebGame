@@ -1,0 +1,11 @@
+Use case: stylized-concept. A production-ready 2D side-scroller art asset. Image 1 (style_ref_01.webp) dictates the traditional inkwork, pigment and paper grain. Image 2 (mill_scene.png) is the approved visual key for palette, atmosphere and exact designs. Do not import the people, frames or unrelated scenery. 
+Classic hand-drawn storybook fairytale illustration, like a frame from a traditional
+2D animated fairytale film. Warm sepia-brown ink outlines with varied line weight
+(never black). Gouache and watercolor fills with visible paper grain and dry-brush
+texture. Soft cel shading in 2-3 tones, warm cream highlights. Muted jewel palette:
+royal purple, indigo, crimson, ochre, gold, on a warm parchment undertone.
+Expressive friendly faces, large eyes, clear silhouettes, golden ornamental details.
+Match the attached style reference exactly in line, texture and color.
+No photorealism, no anime, no 3D render, no flat vector, no text, no frame, no watermark.
+Wide landscape 2.35:1 at 2048+ pixels width. Continuation IMMEDIATELY to the RIGHT of image 4, the previous new stream tile. Image 3 is the old entire creek. Maintain image 4's scale, color, level waterline precisely 69 percent of canvas height from top, indigo rippling stream fully covering lower 31 percent to bottom edge, sharp little golden reflections and a few patches of ice. Start left edge with a low snowdrift and a little slate rock as in last few pixels on the far right of image 4. Across the width depict a NEW grouping of small pine saplings, snowy blue violet rocks, one or two patches of golden rushes, delicate bare branches and small muted red berries. Lots of crisp fine detail in snow edges. No structures, sky, or landscape behind it. A continuous horizontal strip cutout with no gaps at edges.
+REAL TRANSPARENT background. No scenery except the named art. Texture confined to the artwork. No colored backing, no checkerboard, no ground shadows. No people, letters, numbers, labels, arrows, grid lines, or UI.
