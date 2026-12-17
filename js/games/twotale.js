@@ -1,6 +1,6 @@
 'use strict';
 // «История на двоих» — тест: Эйра и Гарок, «Мельница у Зимнего ручья», одна головоломка.
-// Ход 0 (Claude): серая заготовка без картинок — физика, камера, головоломка, сеть, сенсорное управление.
+// Движок (Claude): физика, камера, головоломка, сеть, сенсорное управление; если картинки не загрузились — серая заготовка.
 // Картинки Codex подключаются позже по art/twotale/registry.json (см. «История на двоих/CLAUDE.md»).
 // Сеть: каждый сам считает своего героя и шлёт позицию; состояние головоломки хранит и меняет только ведущий.
 (() => {
@@ -37,10 +37,13 @@
     const cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, c.width, c.height);
     return { img: c, e };
   }
+  const ART_REV = 3; // поднимать, когда Codex меняет картинки (3 — WebP, проход 3)
   function loadArt(lite) {
     if (artP) return artP;
-    const v = '?v=' + (window.CONFIG ? CONFIG.version : 0);
-    artP = fetch(ART + 'registry.json' + v).then((r) => (r.ok ? r.json() : [])).then((list) => {
+    // Список картинок всегда сверяем с сервером (no-cache: если не менялся, придёт «304», это быстро),
+    // а картинки помечаем своей версией ART_REV: старый список с PNG из кэша не всплывёт.
+    const v = '?v=' + (window.CONFIG ? CONFIG.version : 0) + '.' + ART_REV;
+    artP = fetch(ART + 'registry.json' + v, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => {
       let done = 0;
       return Promise.all(list.map((e) => new Promise((res) => {
         const im = new Image();
@@ -468,7 +471,7 @@ wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR 
       if (finaleT >= 0) {
         finaleT += dt;
         if (finaleT > 3.2 && finaleT - dt <= 3.2) ctx.modal({
-          title: '✦ Мельница проснулась', text: 'Ворота открыты, тест пройден.<br><span style="font-size:13px">Это серая заготовка: картинки, свет и анимации появятся вместе с работой Codex.</span>',
+          title: '✦ Мельница проснулась', text: 'Вода снова бежит, руны горят, и путь дальше открыт.<br><span style="font-size:13px">Это первая глава «Истории на двоих». Продолжение — впереди.</span>',
           buttons: [{ label: 'Пройти ещё раз', onClick: () => (host ? doReset() : ctx.send({ k: 'reset' })) }, { label: 'В хаб', ghost: true, onClick: () => ctx.exit() }],
         });
       }
