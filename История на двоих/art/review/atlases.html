@@ -72,10 +72,10 @@ function select(key) {
   sprites=(key==='push'?['garok']:['eira','garok']).map(hero=>{
     const im=new Image(), a=document.createElement('a')
     im.onload=draw
-    im.onerror=()=>{el('#note').textContent='Не удалось загрузить '+hero+'_'+key+'.png'}
-    im.src='../../../art/twotale/chars/'+hero+'_'+key+'.png'
+    im.onerror=()=>{el('#note').textContent='Не удалось загрузить '+hero+'_'+key+'.webp'}
+    im.src='../../../art/twotale/chars/'+hero+'_'+key+'.webp'
     a.href=im.src
-    a.textContent=(hero==='eira'?'Эйра':'Гарок')+' · PNG'
+    a.textContent=(hero==='eira'?'Эйра':'Гарок')+' · WebP'
     el('#files').append(a)
     return im
   })
