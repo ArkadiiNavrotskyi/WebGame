@@ -1,0 +1,11 @@
+Use case: stylized-concept. A production-ready 2D side-scroller art asset. Image 1 (style_ref_01.webp) dictates the traditional inkwork, pigment and paper grain. Image 2 (mill_scene.png) is the approved visual key for palette, atmosphere and exact designs. Do not import the people, frames or unrelated scenery. 
+Classic hand-drawn storybook fairytale illustration, like a frame from a traditional
+2D animated fairytale film. Warm sepia-brown ink outlines with varied line weight
+(never black). Gouache and watercolor fills with visible paper grain and dry-brush
+texture. Soft cel shading in 2-3 tones, warm cream highlights. Muted jewel palette:
+royal purple, indigo, crimson, ochre, gold, on a warm parchment undertone.
+Expressive friendly faces, large eyes, clear silhouettes, golden ornamental details.
+Match the attached style reference exactly in line, texture and color.
+No photorealism, no anime, no 3D render, no flat vector, no text, no frame, no watermark.
+Square sprite sheet of exactly SIX independent isolated gameplay props in a strict 3 columns x 2 rows grid, generous transparent gutters. Orthographic side view, bolder weight warm ink details for mobile, worn dark oak and antique bronze with gold detail, cool snow highlights. TOP LEFT: one wide thin horizontal wooden elevator platform, iron-bound planks with gold bolt heads, perfectly flat horizontal top and no railing, about five times wider than tall. TOP CENTER: separate straight vertical length of dark wrought iron chain of interlocked links, no hooks, hanging vertically. TOP RIGHT: a tall elegant dark bronze standing lantern post with small stone foot, snow cap, hexagonal old-fashioned glass lantern with empty pale unlit glass, NO FLAME inside. BOTTOM LEFT: a mechanical wooden lever on a low squat bronze and wood base, red leather knob angled diagonally UP right. BOTTOM MIDDLE: identical lever on identical base knob tilted DOWN right at nearly horizontal angle. BOTTOM RIGHT: single tiny luminous amber candle flame only, teardrop with pale core. No surroundings or ground. Six isolated objects, no overlap.
+REAL TRANSPARENT background. No scenery except the named art. Texture confined to the artwork. No colored backing, no checkerboard, no ground shadows. No people, letters, numbers, labels, arrows, grid lines, or UI.
