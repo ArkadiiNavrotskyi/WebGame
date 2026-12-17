@@ -6,7 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 window.GAMES = window.GAMES || {};
-const HUB_ORDER = ['pipbum','keysbook','sparks','epochs','aurora','bureau','tales','atlas','constellation','usquiz','keys','thrones','masque','astral','table','bomb','maze','noir','house','hotel','train','sanatorium','cape','theatre'];
+const HUB_ORDER = ['chronicle','pipbum','keysbook','sparks','epochs','aurora','bureau','tales','atlas','constellation','usquiz','keys','thrones','masque','astral','table','bomb','maze','noir','house','hotel','train','sanatorium','cape','theatre'];
 
 const App = {
   net: new Net(),
@@ -302,7 +302,7 @@ const App = {
     const el = h(`
       <div class="panel">
         <h1 class="title">${esc(CONFIG.siteTitle)}</h1>
-        <p class="subtitle">двадцать четыре игры для двоих · на разных концах карты</p>
+        <p class="subtitle">двадцать пять игр для двоих · на разных концах карты</p>
         <label class="lbl">Как тебя зовут?</label>
         <input class="inp" id="name" maxlength="16" placeholder="Твоё имя" value="${esc(this.me.name)}" autocomplete="off">
         ${room ? `
@@ -743,7 +743,7 @@ const App = {
 const ISLAND_ROCK = [[-1, 0], [-0.88, 0.22], [-0.7, 0.42], [-0.55, 0.62], [-0.32, 0.78], [-0.18, 1.08], [-0.02, 1.38], [0.12, 1.05], [0.3, 0.86], [0.5, 0.66], [0.68, 0.46], [0.86, 0.24], [1, 0]];
 const ISLAND_TOP = {
   atlas:['#84cfff','#3c366a'], tales:['#ffcf79','#8f422c'],
-  pipbum: ['#9fe36a', '#3f7a2c'], epochs: ['#ffcb93', '#7a4a2a'], aurora: ['#bff4ff', '#3b7c8c'], bureau: ['#f1d4b3', '#7a5638'], keysbook: ['#f5cf75', '#3a4c8a'], sparks: ['#99d5bb', '#2c5e52'],
+  pipbum: ['#9fe36a', '#3f7a2c'], chronicle: ['#f3d79a', '#8a4f22'], epochs: ['#ffcb93', '#7a4a2a'], aurora: ['#bff4ff', '#3b7c8c'], bureau: ['#f1d4b3', '#7a5638'], keysbook: ['#f5cf75', '#3a4c8a'], sparks: ['#99d5bb', '#2c5e52'],
   thrones: ['#deaf60','#73391f'], masque: ['#bc436a','#4d1226'], astral: ['#659adc','#282260'],
   constellation: ['#a58bff', '#5a3fb0'], lighthouse: ['#f1d9a4', '#c49a5c'], keys: ['#6cc9b4', '#2f7f78'], table: ['#3a9a5a', '#1a4a2a'], cards: ['#f3c76b', '#b0782c'],
   bomb: ['#f2a07a', '#a3453a'], starfall: ['#9fb8ff', '#4a5cc0'], usquiz: ['#ffb3d1', '#c0507e'],
