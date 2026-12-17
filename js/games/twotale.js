@@ -18,27 +18,39 @@
   // детерминированный случайный ряд для декораций (одинаковый у обоих игроков)
   const srand = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
-  // ---------- атласы героев от Codex (art/twotale/registry.json) ----------
+  // ---------- картинки Codex (art/twotale/registry.json) ----------
+  // В реестре у каждой картинки есть placements — прямоугольники [x,y,w,h(,-1 = отражение)] в мировых единицах.
   const ART = 'art/twotale/';
   const SPRK = 150 / 280; // мировых единиц на пиксель атласа: Эйра 280 px = 150, Гарок 364 px ≈ 195
-  let sprites = null;
-  function loadSprites(half) {
-    if (sprites) return sprites;
+  let artP = null, artProg = 0;
+  // Уменьшаем картинку до того, что реально покажет экран: меньше памяти на телефоне и чище при сильном уменьшении.
+  function prep(im, e, lite) {
+    let k = 1;
+    if (e.kind === 'atlas') k = lite ? 0.5 : 1;
+    else if (e.placements && e.placements.length && !e.screen_fill && !e.source_rect) {
+      const maxW = Math.max(...e.placements.map((q) => q[2]));
+      k = Math.min(1, (maxW * (lite ? 1.05 : 2.4)) / im.width);
+    } else if (lite && e.kind !== 'fx' && e.kind !== 'fx_atlas') k = 0.75;
+    if (k > 0.85) return { img: im, e };
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+    const cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, c.width, c.height);
+    return { img: c, e };
+  }
+  function loadArt(lite) {
+    if (artP) return artP;
     const v = '?v=' + (window.CONFIG ? CONFIG.version : 0);
-    sprites = fetch(ART + 'registry.json' + v).then((r) => (r.ok ? r.json() : [])).then((list) => Promise.all(list.filter((e) => e.kind === 'atlas').map((e) => new Promise((res) => {
-      const im = new Image();
-      im.onload = () => {
-        if (!half) return res([e.id, { img: im, k: 1, e }]);
-        // на телефоне герой на экране ~130 px: половины разрешения хватает, а памяти нужно вчетверо меньше
-        const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1;
-        const cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, c.width, c.height);
-        res([e.id, { img: c, k: 0.5, e }]);
-      };
-      im.onerror = () => res(null);
-      im.src = ART + e.file + v;
-    })))).then((arr) => Object.fromEntries(arr.filter(Boolean)));
-    sprites.catch(() => { sprites = null; });
-    return sprites;
+    artP = fetch(ART + 'registry.json' + v).then((r) => (r.ok ? r.json() : [])).then((list) => {
+      let done = 0;
+      return Promise.all(list.map((e) => new Promise((res) => {
+        const im = new Image();
+        im.onload = () => { artProg = ++done / list.length; res([e.id, prep(im, e, lite)]); };
+        im.onerror = () => { artProg = ++done / list.length; res(null); };
+        im.src = ART + e.file + v;
+      })));
+    }).then((arr) => Object.fromEntries(arr.filter(Boolean)));
+    artP.catch(() => { artP = null; });
+    return artP;
   }
 
   let cssDone = false;
@@ -47,6 +59,8 @@
     const s = document.createElement('style');
     s.textContent = `
 .tt-ui{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:inherit;color:#f4ecff}
+.tt-load{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#3b3576,#141233);display:flex;align-items:center;justify-content:center;font-size:19px;letter-spacing:.02em;transition:opacity .7s}
+@media (max-height:500px){.tt-goal{font-size:13px!important;padding:5px 12px!important;max-width:56vw!important}}
 .tt-goal{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);max-width:70vw;
   padding:7px 16px;border-radius:18px;background:rgba(18,16,44,.55);backdrop-filter:blur(4px);font-size:15px;text-align:center;
   border:1px solid rgba(255,255,255,.12);transition:opacity .4s}
@@ -59,7 +73,7 @@
 .tt-btn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.28);
   background:rgba(24,20,60,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
 .tt-jump{width:92px;height:92px;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 26px);font-size:30px}
-.tt-act{width:76px;height:76px;right:calc(env(safe-area-inset-right) + 128px);bottom:calc(env(safe-area-inset-bottom) + 70px);font-size:24px;opacity:.35;transition:opacity .2s,box-shadow .2s}
+.tt-act{width:76px;height:76px;right:calc(env(safe-area-inset-right) + 150px);bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:24px;opacity:.35;transition:opacity .2s,box-shadow .2s}
 .tt-act.on{opacity:1;box-shadow:0 0 22px var(--tt-c)}
 .tt-act small{position:absolute;top:100%;margin-top:4px;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px #000}
 .tt-key{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:14px;
@@ -97,8 +111,10 @@
     let vign = null;
     resize(); addEventListener('resize', resize);
     const S = scenery();
-    let SPR = null;
-    loadSprites(lite).then((s) => { if (!dead && Object.keys(s).length) SPR = s; }).catch(() => {});
+    let SPR = null, AR = null; // AR — все картинки по id; SPR — то же, для героев
+    let curtain = null, curtainT = null;
+    loadArt(lite).then((s) => { if (dead) return; if (Object.keys(s).length) { AR = SPR = s; camera(0, true); } hideCurtain(); })
+      .catch(() => hideCurtain());
 
     // ---------- состояние головоломки ----------
     let st = TT.newState(); st.run = rid();
@@ -144,6 +160,9 @@
       ${touch ? '<div class="tt-joy"><div class="tt-knob"><i></i></div></div><div class="tt-btn tt-jump">⤒</div><div class="tt-btn tt-act"><span>✦</span><small></small></div>' : '<div class="tt-key"></div>'}
     </div>`);
     ctx.ui.appendChild(ui);
+    curtain = h('<div class="tt-load"><div>Рисуем сказку… <b>0%</b></div></div>'); ui.prepend(curtain);
+    curtainT = setInterval(() => { const b = curtain && curtain.querySelector('b'); if (b) b.textContent = Math.round(artProg * 100) + '%'; }, 150);
+    function hideCurtain() { clearInterval(curtainT); if (!curtain) return; const c = curtain; curtain = null; c.style.opacity = 0; setTimeout(() => c.remove(), 700); }
     const $goal = ui.querySelector('.tt-goal'), $act = ui.querySelector('.tt-act'), $key = ui.querySelector('.tt-key');
     if ($act) $act.style.setProperty('--tt-c', TINT[me]);
     ui.querySelector('.tt-reset').onclick = () => ctx.modal({
@@ -261,18 +280,23 @@
         switch (e.e) {
           case 'ignite':
             emit(60, { x: L.crystal.x, y: L.crystal.y - 60, sp: 420, col: FIRE, life: 1, size: 7, kind: 'spark', g: -200 });
-            wave(L.crystal.x, L.crystal.y - 60, FIRE); SFX.play('magic'); SFX.tone(140, 0.8, { type: 'triangle', vol: 0.2, slide: 60 });
+            wave(L.crystal.x, L.crystal.y - 60, FIRE); SFX.play('magic');
+            if (AR) fx('fx_fire', L.crystal.x, L.crystal.y - 40, 200, { fps: 14 }); SFX.tone(140, 0.8, { type: 'triangle', vol: 0.2, slide: 60 });
             break;
           case 'thaw':
+            if (AR) for (let i = 0; i < 3; i++) fx('fx_steam', L.fall.x + 40, 420 + i * 170, 260, { fps: 10, a: 0.8 });
             emit(40, { x: L.fall.x + 40, y: 620, w: 80, h: 540, sp: 60, col: '#e8f0ff', life: 2, size: 26, kind: 'steam', g: -40 });
             setTimeout(() => SFX.play('water'), 300);
             break;
           case 'freeze':
             emit(46, { x: st0.x + st0.w / 2, y: st0.y, w: st0.w, sp: 260, col: ICE, life: 0.9, size: 6, kind: 'shard', g: 300 });
-            wave(st0.x + st0.w / 2, st0.y, ICE, 180); flash[e.id] = 1;
+            wave(st0.x + st0.w / 2, st0.y, ICE, 180); flash[e.id] = 1; stepAnim[e.id] = { t: 0, dir: 1 };
+            if (AR) fx('fx_freeze', st0.x + st0.w / 2, st0.y, 230, { fps: 20 });
             SFX.tone(1568, 0.35, { vol: 0.12 }); SFX.tone(2093, 0.5, { vol: 0.08, when: 0.06 }); SFX.noise(0.25, { vol: 0.1, freq: 6000, type: 'highpass' });
             break;
           case 'melt':
+            stepAnim[e.id] = { t: 0, dir: -1 };
+            if (AR) fx('fx_steam', st0.x + st0.w / 2, st0.y - 30, 260, { fps: 12, a: 0.85 });
             emit(30, { x: st0.x + st0.w / 2, y: st0.y, w: st0.w, sp: 70, col: '#eef4ff', life: 1.6, size: 24, kind: 'steam', g: -60 });
             emit(20, { x: st0.x + st0.w / 2, y: st0.y, w: st0.w, sp: 220, col: FIRE, life: 0.6, size: 5, kind: 'spark' });
             SFX.noise(0.7, { vol: 0.16, freq: 1800, sweep: -1200 });
@@ -282,6 +306,7 @@
             SFX.tone(900, 0.08, { type: 'square', vol: 0.05 }); say(B.role === 'garok' ? B : A, 'Тяжеловат я для льда…', 2);
             break;
           case 'shatter':
+            stepAnim[e.id] = { t: 0, dir: -1 };
             emit(34, { x: st0.x + st0.w / 2, y: st0.y, w: st0.w, sp: 300, col: ICE, life: 0.9, size: 6, kind: 'shard', g: 900 });
             SFX.play('splash');
             break;
@@ -289,17 +314,19 @@
           case 'rune': {
             const R = L.runes[e.id], col = e.id === 'c' ? ICE : FIRE;
             wave(R.x, R.y - 60, col, 220); flash['r' + e.id] = 1;
+            if (AR) fx(e.id === 'c' ? 'fx_freeze' : 'fx_fire', R.x, e.id === 'c' ? R.y - 70 : R.y - 20, e.id === 'c' ? 220 : 170, { fps: 16 });
             emit(36, { x: R.x, y: R.y - 60, sp: 260, col, life: 1, size: 6, kind: e.id === 'c' ? 'shard' : 'spark', g: e.id === 'c' ? 200 : -200 });
             SFX.play('chime');
             break;
           }
           case 'gate':
             finaleT = 0; shake = 0.5;
-            wave(L.gate.x + 35, 200, ICE, 900); setTimeout(() => wave(L.gate.x + 35, 200, GOLD, 900), 250);
+wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR ? 420 : 900), 250);
+            if (AR) for (const dx of [-120, 120]) fx('fx_steam', 4615 + dx, 300, 260, { fps: 9, a: 0.5 });
             emit(lite ? 14 : 26, { x: L.gate.x + 35, y: 260, w: 120, h: 160, sp: 70, col: '#f2f4ff', life: 2.2, size: 26, kind: 'steam', g: -50 });
             SFX.play('win');
             break;
-          case 'reset': respawn(A); finaleT = -1; parts.length = 0; break;
+          case 'reset': respawn(A); finaleT = -1; parts.length = 0; fxs.length = 0; gateLast = null; break;
         }
       }
     }
@@ -395,12 +422,15 @@
     let camPrev = { x: cam.x, y: cam.y };
 
     // ---------- главный цикл ----------
+    let liftClock = performance.now();
     let sendT = 0, beatT = 0, crackT = { s1: 0, s2: 0 }, wheelA = 0, gearA = 0, T = 0, fps = 60;
     ctx.loop((dt) => {
       if (dead) return;
       T += dt; fps += (1 / Math.max(dt, 0.001) - fps) * 0.05;
-      // подъёмник (у обоих одинаково)
-      TT.liftStep(st, dt);
+      // подъёмник (у обоих одинаково) — по настоящему времени, а не по кадрам:
+      // если вкладку свернули и кадры встали, подъёмник всё равно приедет вовремя и у обоих совпадёт
+      const nowL = performance.now(), ldt = Math.min(10, (nowL - liftClock) / 1000); liftClock = nowL;
+      TT.liftStep(st, ldt);
       const ldy = st.lift.y - liftPrev; liftPrev = st.lift.y;
       if (A.ground === 'lift') A.y += ldy;
       gearA += ldy * 0.02;
@@ -446,7 +476,7 @@
       for (const c of [A, B]) {
         const P = PHYS[c.role];
         if (c.role === 'garok' && Math.random() < dt * (c.castT > 0 ? 40 : 4)) emit(1, { x: c.x + c.face * 40, y: c.y - 95, sp: 50, col: FIRE, life: 0.8, size: 4, kind: 'spark', g: -150 });
-        if (c.role === 'eira' && Math.random() < dt * (c.castT > 0 ? 40 : 3)) emit(1, { x: c.x + c.face * 26, y: c.y - 85, w: 20, sp: 40, col: ICE, life: 1, size: 4, kind: 'shard', g: 30 });
+        if (c.role === 'eira' && Math.random() < dt * (c.castT > 0 ? 40 : 3)) emit(1, { x: c.x + c.face * 26, y: c.y - 85, w: 20, sp: 40, col: ICE, life: 1, size: 4, kind: AR ? 'flake' : 'shard', g: 30 });
         if (c.anim === 'run' && c.ground && Math.random() < dt * 10) emit(1, { x: c.x - c.face * P.w / 2, y: c.y, sp: 60, col: '#e8eefc', life: 0.4, size: 4, kind: 'dust', ang: -Math.PI / 2 - c.face * 0.6, spread: 0.8 });
         c.cloak += ((-c.vx * 0.05 + (c.ground ? 0 : c.vy * 0.02)) - c.cloak) * Math.min(1, dt * 6);
       }
@@ -465,6 +495,7 @@
 
     // ================= рисование (серая заготовка в будущей палитре) =================
     function draw(dt) {
+      if (AR && AR.bg_l1_sky) return drawArt(dt);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // небо в сумерках
       const sky = g.createLinearGradient(0, 0, 0, Hh);
@@ -533,6 +564,9 @@
           g.beginPath(); g.ellipse(x, 1160, 260 * s, 70 * s, 0, Math.PI, 0); g.fill();
         }
       });
+      finish(dt, 0.55);
+    }
+    function finish(dt, vignA) {
       // снег на трёх глубинах
       const dxs = (cam.x - camPrev.x) * sc, dys = (cam.y - camPrev.y) * sc; camPrev = { x: cam.x, y: cam.y };
       g.fillStyle = '#fff';
@@ -545,10 +579,175 @@
       }
       g.globalAlpha = 1;
       // виньетка
-      if (!vign) { vign = g.createRadialGradient(W / 2, Hh / 2, Hh * 0.35, W / 2, Hh / 2, Math.max(W, Hh) * 0.75); vign.addColorStop(0, 'rgba(10,8,30,0)'); vign.addColorStop(1, 'rgba(10,8,30,.55)'); }
-      g.fillStyle = vign; g.fillRect(0, 0, W, Hh);
+      if (!vign) { vign = g.createRadialGradient(W / 2, Hh / 2, Hh * 0.35, W / 2, Hh / 2, Math.max(W, Hh) * 0.75); vign.addColorStop(0, 'rgba(10,8,30,0)'); vign.addColorStop(1, 'rgba(10,8,30,1)'); }
+      g.globalAlpha = vignA;
+      g.fillStyle = vign; g.fillRect(0, 0, W, Hh); g.globalAlpha = 1;
       partnerArrow();
     }
+
+    // ================= сцена из картинок Codex =================
+    const AX = 2400, AY = 480; // при такой камере дальние планы стоят ровно по своим placements
+    function drawE(s, x, y, w, h2, flip) {
+      const e = s.e, sz = e.size || [s.img.width, s.img.height];
+      const kx = s.img.width / sz[0], ky = s.img.height / sz[1];
+      const [a, b, c, d] = e.source_rect || [0, 0, sz[0], sz[1]];
+      if (e.source_rect) w += 1.5; // половины A/B без волоска между ними
+      if (flip) { g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(s.img, a * kx, b * ky, c * kx, d * ky, 0, 0, w, h2); g.restore(); }
+      else g.drawImage(s.img, a * kx, b * ky, c * kx, d * ky, x, y, w, h2);
+    }
+    function place(id, alpha = 1, only = -1, dy = 0) {
+      const s = AR[id]; if (!s || !s.e.placements || alpha <= 0) return;
+      g.globalAlpha = alpha;
+      s.e.placements.forEach((q, i) => { if (only < 0 || only === i) drawE(s, q[0], q[1] + dy, q[2], q[3], q[4] === -1); });
+      g.globalAlpha = 1;
+    }
+    function plx(f, sxv, syv, fn) {
+      g.save(); g.translate(W / 2 + sxv, Hh / 2 + syv); g.scale(sc, sc);
+      // слой быстрее камеры (f > 1) не должен показать свой край у границ уровня
+      const hw = W / sc / 2, ox = clamp(AX + (cam.x - AX) * f, hw, Math.max(hw, L.w - hw));
+      visL = ox - hw - 20; visR = ox + hw + 20;
+      g.translate(-ox, -(AY + (cam.y - AY) * f)); fn(); g.restore();
+    }
+    // одноразовые и зацикленные эффекты из атласов fx_*
+    const fxs = [];
+    function fx(id, x, y, size, o = {}) { if (fxs.length < 24) fxs.push({ id, x, y, size, t: 0, fps: o.fps || 16, loop: !!o.loop, add: !!o.add, a: o.a ?? 1 }); }
+    function drawFx(dt, add) {
+      for (let i = fxs.length - 1; i >= 0; i--) {
+        const f = fxs[i], s = AR[f.id]; if (!s) { fxs.splice(i, 1); continue; }
+        if (f.add !== add) continue;
+        f.t += dt; const e = s.e; let fr = Math.floor(f.t * f.fps);
+        if (fr >= e.frames) { if (!f.loop) { fxs.splice(i, 1); continue; } fr %= e.frames; }
+        const [cw, ch] = e.cell, k = s.img.width / e.size[0], an = e.anchor || [cw / 2, ch / 2];
+        const col = fr % e.grid[0], row = Math.floor(fr / e.grid[0]), m = f.size / cw;
+        g.globalAlpha = f.loop ? f.a : f.a * Math.min(1, (e.frames - f.t * f.fps) * 0.6);
+        g.drawImage(s.img, col * cw * k, row * ch * k, cw * k, ch * k, f.x - an[0] * m, f.y - an[1] * m, cw * m, ch * m);
+      }
+      g.globalAlpha = 1;
+    }
+    let visL = 0, visR = 0;
+    // Полоса из плиток в родных пропорциях картинки (без растяжения).
+    // Пара A/B: A, B, B зеркально, A зеркально — все стыки бесшовные. Одна картинка: она же и её зеркало по очереди.
+    function strip(ids, y, h2, x0 = 0, x1 = L.w) {
+      const S2 = ids.map((id) => AR[id]); if (S2.some((v) => !v)) return false;
+      const seq = S2.length === 2 ? [[0, false], [1, false], [1, true], [0, true]] : [[0, false], [0, true]];
+      let x = x0, i = 0;
+      while (x < x1) {
+        const [k, flip] = seq[i++ % seq.length], s2 = S2[k], e = s2.e, sr = e.source_rect || [0, 0, e.size[0], e.size[1]];
+        const w = h2 * sr[2] / sr[3];
+        if (x + w > visL && x < visR) drawE(s2, x, y, w, h2, flip);
+        x += w;
+      }
+      return true;
+    }
+    // Уступ нужной длины: края картинки как есть, середина повторяется с отражением (а не растягивается)
+    function ledge(x, y, w, h2) {
+      const s2 = AR.bg_l5_ledge; if (!s2) return;
+      const [sw, sh] = s2.e.size, k = h2 / sh, kx = s2.img.width / sw, ky = s2.img.height / sh;
+      const cap = Math.min(380, sw / 3), capW = cap * k, mid = sw - 2 * cap, midW = mid * k;
+      const piece = (sx, swp, dx, dw, flip) => {
+        if (flip) { g.save(); g.translate(dx + dw, y); g.scale(-1, 1); g.drawImage(s2.img, sx * kx, 0, swp * kx, sh * ky, 0, 0, dw + 0.8, h2); g.restore(); }
+        else g.drawImage(s2.img, sx * kx, 0, swp * kx, sh * ky, dx, y, dw + 0.8, h2);
+      };
+      piece(0, cap, x, capW, false);
+      g.save(); g.beginPath(); g.rect(x + capW, y - 5, Math.max(0, w - 2 * capW), h2 + 10); g.clip();
+      for (let dx = x + capW, j = 0; dx < x + w - capW; dx += midW, j++) piece(cap, mid, dx, midW, j % 2 === 1);
+      g.restore();
+      piece(sw - cap, cap, x + w - capW, capW, false);
+    }
+    const stepAnim = {}; // s1/s2: { t, dir } — ступень нарастает или тает по кадрам form_1..4
+    function drawArt(dt) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high';
+      const sxv = shake > 0 ? (Math.random() - 0.5) * 14 * shake : 0, syv = shake > 0 ? (Math.random() - 0.5) * 14 * shake : 0;
+      // 1. небо: всегда на весь экран, чуть плывёт за камерой
+      { const im = AR.bg_l1_sky.img, k = Math.max(W / im.width, Hh / im.height) * 1.08, w = im.width * k, hh = im.height * k;
+        const px = clamp(cam.x / L.w, 0, 1), py = clamp((cam.y - 360) / 260, 0, 1);
+        g.drawImage(im, -(w - W) * px, -(hh - Hh) * (0.3 + 0.4 * py), w, hh); }
+      // 2–4. дальние планы
+      plx(0.25, sxv * 0.3, syv * 0.3, () => { place('bg_l2_ridge_a'); place('bg_l2_ridge_b'); });
+      plx(0.58, sxv * 0.6, syv * 0.6, () => { strip(['bg_l3_forest_a', 'bg_l3_forest_b'], -5, 880); });
+      plx(0.85, sxv, syv, () => { strip(['bg_l4_brook_a', 'bg_l4_brook_b'], 412, 544); });
+
+      // 5. игровой план
+      g.save(); g.translate(W / 2 + sxv, Hh / 2 + syv); g.scale(sc, sc); g.translate(-cam.x, -cam.y);
+      visL = cam.x - W / sc / 2 - 20; visR = cam.x + W / sc / 2 + 20;
+      const live = TT.flowing(st);
+      place('bg_l4_arch'); place('bg_l4_mill');
+      place(live ? 'prop_chute_flow' : 'prop_chute_frozen');
+      { const s = AR.prop_wheel, w = L.wheel; if (s) { g.save(); g.translate(w.x, w.y); g.rotate(wheelA); const q = s.e.placements[0]; drawE(s, -q[2] / 2, -q[3] / 2, q[2], q[3]); g.restore(); } }
+      place('prop_wheel_support');
+      { const ph = live ? 'flow_' + (1 + (Math.floor(T * 9) % 4)) : 'frozen';
+        for (const seg of ['top', 'mid', 'bottom']) place('prop_fall_' + seg + '_' + ph); }
+      place('prop_lift_frame');
+      strip(['bg_l5_bank'], 889, 212, -300, L.w + 300);
+      for (const q of AR.bg_l5_ledge.e.placements) ledge(q[0], q[1], q[2], q[3]);
+      // метки и ступени
+      ['s1', 's2'].forEach((id, i) => {
+        const a = stepAnim[id], v = st.steps[id];
+        if (a) { a.t += dt; if (a.t > 0.34) delete stepAnim[id]; }
+        if (stepAnim[id]) {
+          const n = clamp(Math.floor(stepAnim[id].t / 0.085), 0, 3), f = stepAnim[id].dir > 0 ? n + 1 : 4 - n;
+          place('prop_step_form_' + f, 1, i);
+        } else if (v === 'ice') place('prop_step_whole', 1, i);
+        else if (v === 'crack') place('prop_step_cracked', 1, i);
+        else {
+          place('prop_mark_dim', 1, i);
+          if (st.crystal) place('prop_mark_lit', 0.55 + 0.45 * Math.sin(T * 3 + i), i);
+        }
+      });
+      // подъёмник: цепь от шкивов до площадки, площадка
+      { const s = AR.prop_lift_chain;
+        if (s) for (const q of s.e.placements) {
+          g.save(); g.beginPath(); g.rect(q[0] - 2, q[1], q[2] + 4, Math.max(0, st.lift.y - q[1])); g.clip();
+          for (let y = q[1]; y < st.lift.y; y += q[3]) drawE(s, q[0], y, q[2], q[3]);
+          g.restore();
+        } }
+      place('prop_lift_platform', 1, -1, st.lift.y - L.lift.low);
+      place(st.lift.target === 'high' ? 'prop_lever_up' : 'prop_lever_down');
+      place('prop_crystal_cold', 1 - crystalT); place('prop_crystal_lit', crystalT);
+      place(st.runes.c ? 'prop_rune_cold_lit' : 'prop_rune_cold_dim');
+      place(st.runes.w ? 'prop_rune_warm_lit' : 'prop_rune_warm_dim');
+      place('prop_lantern');
+      g.globalCompositeOperation = 'lighter';
+      AR.prop_lantern_flame && AR.prop_lantern_flame.e.placements.forEach((q, i) => { g.globalAlpha = 0.75 + 0.25 * Math.sin(T * 9 + i * 1.7); drawE(AR.prop_lantern_flame, q[0], q[1], q[2], q[3]); });
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      { const base = st.runes.c && st.runes.w ? 'prop_gate_open' : st.runes.c ? 'prop_gate_blue' : st.runes.w ? 'prop_gate_gold' : 'prop_gate_closed';
+        if (base !== 'prop_gate_open') place(base);
+        else { place(gateLast || 'prop_gate_closed', 1 - gateT); place('prop_gate_open', gateT); }
+        if (base !== 'prop_gate_open') gateLast = base; }
+
+      drawHero(B); drawHero(A);
+      drawFx(dt, false);
+      drawParts(false);
+      // свет (сложение): фонари, окна, кристалл, руки героев, руны, ворота
+      g.globalCompositeOperation = 'lighter';
+      for (const [x, y] of L.lanterns) Glow.draw(g, x, y - 148, 150 + Math.sin(T * 7 + x) * 5, '#ffb25c', 0.42);
+      Glow.draw(g, L.mill.x + 200, 740, 200, '#ffc070', 0.22);
+      if (crystalT > 0) Glow.draw(g, L.crystal.x, L.crystal.y - 55, 230 * crystalT, FIRE, 0.6 * crystalT);
+      for (const c of [A, B]) {
+        const glowA = c.castT > 0 ? 0.5 : 0.16;
+        Glow.draw(g, c.x + c.face * (c.role === 'eira' ? 26 : 42), c.y - (c.role === 'eira' ? 85 : 95), (c.role === 'eira' ? 80 : 110) * (c.castT > 0 ? 1.4 : 1), TINT[c.role], glowA);
+      }
+      for (const k of ['c', 'w']) if (st.runes[k] || flash['r' + k]) Glow.draw(g, L.runes[k].x, L.runes[k].y - 70, 110 + 120 * (flash['r' + k] || 0), k === 'c' ? ICE : FIRE, 0.22 + 0.4 * (flash['r' + k] || 0));
+      if (me === 'eira' && st.crystal) for (const id in L.steps) if (st.steps[id] === 'water') { const s2 = L.steps[id]; Glow.draw(g, s2.x + s2.w / 2, s2.y, 60 + Math.sin(T * 3) * 10, ICE, 0.35); }
+      for (const id in flash) if (L.steps[id] && flash[id]) { const s2 = L.steps[id]; Glow.draw(g, s2.x + s2.w / 2, s2.y, 200, ICE, flash[id] * 0.8); }
+      if (gateT > 0) { Glow.draw(g, 4615, 220, 260 * gateT, ICE, 0.28 * gateT); Glow.draw(g, 4615, 240, 200 * gateT, GOLD, 0.28 * gateT); }
+      drawFx(dt, true);
+      drawParts(true);
+      for (const w of waves) {
+        const k = w.t / 1.2, s2 = AR[w.col === ICE ? 'fx_wave_blue' : 'fx_wave_gold'], r = w.r * (0.25 + k);
+        g.globalAlpha = (1 - k) * (1 - k) * 0.55;
+        if (s2) g.drawImage(s2.img, w.x - r, w.y - r, r * 2, r * 2);
+      }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      drawSays();
+      g.restore();
+
+      // 6. ближние ветки и сугробы
+      // ближний план: в родных пропорциях он выше (220 вместо 147), но закрывает только край кадра под землёй
+      plx(1.1, sxv, syv, () => { strip(['bg_l6_foreground_a', 'bg_l6_foreground_b'], 1083 - 220, 220); });
+      finish(dt, 0.32);
+    }
+    let gateLast = null;
 
     function fir(x, base, hgt, col, snowCol) {
       const w = hgt * 0.42;
@@ -711,7 +910,8 @@
       if (c.anim === 'land') g.scale(1.05, 0.95);
       g.rotate((c.vx / P.speed) * 0.03);
       g.scale((c.face || 1) * SPRK, SPRK);
-      g.drawImage(s.img, col * cw * s.k, row * ch * s.k, cw * s.k, ch * s.k, -cw / 2, -e.baseline_y - 1, cw, ch);
+      const k = s.img.width / (e.grid[0] * cw);
+      g.drawImage(s.img, col * cw * k, row * ch * k, cw * k, ch * k, -cw / 2, -e.baseline_y - 1, cw, ch);
       g.restore();
       return true;
     }
@@ -770,11 +970,15 @@
 
     function drawParts(add) {
       for (const p of parts) {
-        const glow = p.kind === 'spark' || p.kind === 'shard';
+        const glow = p.kind === 'spark' || p.kind === 'shard' || p.kind === 'flake';
         if (glow !== add) continue;
         const k = p.life / p.max, a = (1 - k) * (p.kind === 'steam' ? 0.18 : 1);
         g.globalAlpha = a;
         if (p.kind === 'steam') { g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.size * (0.6 + k * 1.4), 0, 7); g.fill(); }
+        else if (AR && (p.kind === 'shard' || p.kind === 'spark' || p.kind === 'flake')) {
+          const im = AR[p.kind === 'shard' ? 'fx_shard' : p.kind === 'spark' ? 'fx_spark' : 'fx_snowflake'];
+          if (im) { const z = p.size * (p.kind === 'spark' ? 3.4 * (1 - k * 0.5) : 2.6); g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.drawImage(im.img, -z / 2, -z / 2, z, z); g.restore(); }
+        }
         else if (p.kind === 'shard') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.col; g.beginPath(); g.moveTo(0, -p.size * 1.6); g.lineTo(p.size * 0.6, 0); g.lineTo(0, p.size * 1.6); g.lineTo(-p.size * 0.6, 0); g.fill(); g.restore(); }
         else if (p.kind === 'spark') { g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.size * (1 - k * 0.6), 0, 7); g.fill(); }
         else { g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.size, 0, 7); g.fill(); }
@@ -794,7 +998,8 @@
     function partnerArrow() {
       if (!B.snaps.length) return;
       const px = (B.x - cam.x) * sc + W / 2, py = (B.y - PHYS[B.role].h / 2 - cam.y) * sc + Hh / 2;
-      const m = 34; if (px > m && px < W - m && py > m && py < Hh - m) return;
+      const P = PHYS[B.role], top = (B.y - P.h - cam.y) * sc + Hh / 2, bot = (B.y - cam.y) * sc + Hh / 2, half = P.w * sc;
+      const m = 34; if (px > -half && px < W + half && bot > 0 && top < Hh) return;
       const x = clamp(px, m, W - m), y = clamp(py, m + 40, Hh - m), a = Math.atan2(py - y, px - x);
       g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = TINT[B.role]; g.globalAlpha = 0.85;
       g.beginPath(); g.moveTo(16, 0); g.lineTo(-10, -12); g.lineTo(-10, 12); g.fill(); g.restore();
@@ -814,7 +1019,7 @@
       destroy() {
         dead = true;
         removeEventListener('resize', resize); removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', onBlur);
-        ui.remove(); delete window.__twotale;
+        clearInterval(curtainT); ui.remove(); delete window.__twotale;
       },
     };
   }

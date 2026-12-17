@@ -23,7 +23,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/eira_idle.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "garok_idle",
@@ -49,7 +49,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/garok_idle.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "eira_run",
@@ -75,7 +75,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/eira_run.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "garok_run",
@@ -101,7 +101,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/garok_run.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "eira_jump",
@@ -127,7 +127,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/eira_jump.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "garok_jump",
@@ -153,7 +153,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/garok_jump.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "eira_cast",
@@ -179,7 +179,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/eira_cast.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "garok_cast",
@@ -205,7 +205,7 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/garok_cast.png",
-    "status": "review"
+    "status": "approved"
   },
   {
     "id": "garok_push",
@@ -231,6 +231,74 @@
       "approved/mill_scene.png"
     ],
     "master": "approved/atlases/garok_push.png",
-    "status": "review"
-  }
+    "status": "approved"
+  },
+  {"id":"bg_l1_sky","file":"bg/bg_l1_sky.png","size":[1774,887],"layer":1,"seam":[],"screen_fill":true,"kind":"background","bg":"opaque","blend":"normal","prompt":"prompts/sky.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/sky.png","status":"review","placements":[[0,-120,4800,1200]]},
+  {"id":"bg_l2_ridge_a","file":"bg/bg_l2_ridge_a.png","size":[1087,355],"layer":2,"seam":["bg_l2_ridge_b"],"source_rect":[0,0,1086,355],"parallax":0.25,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/ridge.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/ridge.png","status":"review","placements":[[0,35,2400,788]]},
+  {"id":"bg_l2_ridge_b","file":"bg/bg_l2_ridge_b.png","size":[1087,355],"layer":2,"seam":["bg_l2_ridge_a"],"source_rect":[1,0,1086,355],"parallax":0.25,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/ridge.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/ridge.png","status":"review","placements":[[2400,35,2400,788]]},
+  {"id":"bg_l3_forest_a","file":"bg/bg_l3_forest_a.png","size":[1087,724],"layer":3,"seam":["bg_l3_forest_b"],"source_rect":[0,0,1086,724],"parallax":0.58,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/forest.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/forest.png","status":"review","placements":[[0,-5,2400,880]]},
+  {"id":"bg_l3_forest_b","file":"bg/bg_l3_forest_b.png","size":[1087,724],"layer":3,"seam":["bg_l3_forest_a"],"source_rect":[1,0,1086,724],"parallax":0.58,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/forest.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/forest.png","status":"review","placements":[[2400,-5,2400,880]]},
+  {"id":"bg_l4_brook_a","file":"bg/bg_l4_brook_a.png","size":[1087,569],"layer":4,"seam":["bg_l4_brook_b"],"source_rect":[0,0,1086,569],"parallax":0.85,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/brook.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/brook.png","status":"review","placements":[[0,412,2400,544]]},
+  {"id":"bg_l4_brook_b","file":"bg/bg_l4_brook_b.png","size":[1087,569],"layer":4,"seam":["bg_l4_brook_a"],"source_rect":[1,0,1086,569],"parallax":0.85,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/brook.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/brook.png","status":"review","placements":[[2400,412,2400,544]]},
+  {"id":"bg_l6_foreground_a","file":"bg/bg_l6_foreground_a.png","size":[1087,401],"layer":6,"seam":["bg_l6_foreground_b"],"source_rect":[0,0,1086,401],"parallax":1.1,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/needles.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/needles.png","status":"review","placements":[[0,936,2400,147]]},
+  {"id":"bg_l6_foreground_b","file":"bg/bg_l6_foreground_b.png","size":[1087,401],"layer":6,"seam":["bg_l6_foreground_a"],"source_rect":[1,0,1086,401],"parallax":1.1,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/needles.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/needles.png","status":"review","placements":[[2400,936,2400,147]]},
+  {"id":"bg_l4_mill","file":"bg/bg_l4_mill.png","size":[971,807],"layer":4,"seam":[],"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/mill_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/mill_parts.png","status":"review","placements":[[1558,568,404,334]]},
+  {"id":"prop_wheel","file":"props/prop_wheel.png","size":[512,512],"pivot":[256,256],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/mill_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/mill_parts.png","status":"review","placements":[[1920,650,240,240]]},
+  {"id":"bg_l5_bank","file":"bg/bg_l5_bank.png","size":[1400,213],"layer":5,"seam":["bg_l5_bank"],"seam_mode":"mirror_x","surface_y":11,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/ground.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/ground.png","status":"review","placements":[[0,889,1600,212],[1600,889,1600,212,-1],[3200,889,1600,212]]},
+  {"id":"bg_l5_ledge","file":"bg/bg_l5_ledge.png","size":[1500,144],"layer":5,"seam":[],"surface_y":10,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/ground.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/ground.png","status":"review","placements":[[2325,335,1280,71],[3756,335,1048,71]]},
+  {"id":"bg_l5_block","file":"bg/bg_l5_block.png","size":[450,220],"layer":5,"seam":[],"surface_y":13,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/ground.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/ground.png","status":"review"},
+  {"id":"bg_l5_bridge","file":"bg/bg_l5_bridge.png","size":[1474,118],"layer":5,"seam":[],"surface_y":20,"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/ground.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/ground.png","status":"review"},
+  {"id":"bg_l4_arch","file":"bg/bg_l4_arch.png","size":[1302,491],"layer":4,"seam":[],"kind":"background","bg":"transparent","blend":"normal","prompt":"prompts/supports.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/supports.png","status":"review","placements":[[2329,370,1273,539],[3758,370,1045,539]]},
+  {"id":"prop_lift_frame","file":"props/prop_lift_frame.png","size":[458,794],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/supports.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/supports.png","status":"review","placements":[[3580,100,200,806]]},
+  {"id":"prop_lift_platform","file":"props/prop_lift_platform.png","size":[730,154],"surface_y":18,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/lift_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/lift_parts.png","status":"review","placements":[[3598,896,164,34]]},
+  {"id":"prop_lift_chain","file":"props/prop_lift_chain.png","size":[84,592],"repeat_y":true,"clip_bottom":"lift.y","kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/lift_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/lift_parts.png","status":"review","placements":[[3624,176,12,96],[3724,176,12,96]]},
+  {"id":"prop_lantern","file":"props/prop_lantern.png","size":[206,621],"draw_before":"prop_gate","kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/lift_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/lift_parts.png","status":"review","placements":[[589,702,62,200],[1149,702,62,200],[2669,142,62,200],[3269,142,62,200],[3969,142,62,200],[4669,142,62,200]]},
+  {"id":"prop_lantern_flame","file":"props/prop_lantern_flame.png","size":[126,198],"blend":"add","draw_before":"prop_gate","kind":"prop","bg":"transparent","prompt":"prompts/lift_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/lift_parts.png","status":"review","placements":[[614,747,12,20],[1174,747,12,20],[2694,187,12,20],[3294,187,12,20],[3994,187,12,20],[4694,187,12,20]]},
+  {"id":"prop_lever_up","file":"props/prop_lever_up.png","size":[480,400],"pivot":[189,247],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/lift_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/lift_parts.png","status":"review","placements":[[3423,241,120,100]]},
+  {"id":"prop_lever_down","file":"props/prop_lever_down.png","size":[480,400],"pivot":[189,247],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/lift_parts.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/lift_parts.png","status":"review","placements":[[3423,241,120,100]]},
+  {"id":"prop_gate_closed","file":"props/prop_gate_closed.png","size":[624,582],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/gates.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/gates.png","status":"review","placements":[[4465,40,300,305]]},
+  {"id":"prop_gate_blue","file":"props/prop_gate_blue.png","size":[624,582],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/gates.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/gates.png","status":"review","placements":[[4465,40,300,305]]},
+  {"id":"prop_gate_gold","file":"props/prop_gate_gold.png","size":[624,582],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/gates.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/gates.png","status":"review","placements":[[4465,40,300,305]]},
+  {"id":"prop_gate_open","file":"props/prop_gate_open.png","size":[624,582],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/gates.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/gates.png","status":"review","placements":[[4465,40,300,305]]},
+  {"id":"prop_crystal_cold","file":"props/prop_crystal_cold.png","size":[310,278],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[1392,799,116,104]]},
+  {"id":"prop_crystal_lit","file":"props/prop_crystal_lit.png","size":[310,278],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[1392,799,116,104]]},
+  {"id":"prop_mark_dim","file":"props/prop_mark_dim.png","size":[274,276],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[2236,671,58,58],[2186,491,58,58]]},
+  {"id":"prop_mark_lit","file":"props/prop_mark_lit.png","size":[274,276],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[2236,671,58,58],[2186,491,58,58]]},
+  {"id":"prop_rune_cold_dim","file":"props/prop_rune_cold_dim.png","size":[250,302],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[4101,215,98,127]]},
+  {"id":"prop_rune_cold_lit","file":"props/prop_rune_cold_lit.png","size":[250,302],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[4101,215,98,127]]},
+  {"id":"prop_rune_warm_dim","file":"props/prop_rune_warm_dim.png","size":[266,369],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[4341,215,98,127]]},
+  {"id":"prop_rune_warm_lit","file":"props/prop_rune_warm_lit.png","size":[266,369],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/runes.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/runes.png","status":"review","placements":[[4341,215,98,127]]},
+  {"id":"prop_step_form_1","file":"props/prop_step_form_1.png","size":[1024,245],"surface_y":90,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/steps.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steps.png","status":"review","placements":[[2188,686,154,39],[2128,504,174,44]]},
+  {"id":"prop_step_form_2","file":"props/prop_step_form_2.png","size":[1024,245],"surface_y":90,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/steps.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steps.png","status":"review","placements":[[2188,686,154,39],[2128,504,174,44]]},
+  {"id":"prop_step_form_3","file":"props/prop_step_form_3.png","size":[1024,245],"surface_y":90,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/steps.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steps.png","status":"review","placements":[[2188,686,154,39],[2128,504,174,44]]},
+  {"id":"prop_step_form_4","file":"props/prop_step_form_4.png","size":[1024,245],"surface_y":90,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/steps.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steps.png","status":"review","placements":[[2188,686,154,39],[2128,504,174,44]]},
+  {"id":"prop_step_whole","file":"props/prop_step_whole.png","size":[1024,245],"surface_y":90,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/steps.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steps.png","status":"review","placements":[[2188,686,154,39],[2128,504,174,44]]},
+  {"id":"prop_step_cracked","file":"props/prop_step_cracked.png","size":[1024,245],"surface_y":90,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/steps.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steps.png","status":"review","placements":[[2188,686,154,39],[2128,504,174,44]]},
+  {"id":"prop_fall_top_frozen","file":"props/prop_fall_top_frozen.png","size":[300,160],"segment":"top","phase":0,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,333,150,103,-1]]},
+  {"id":"prop_fall_mid_frozen","file":"props/prop_fall_mid_frozen.png","size":[300,480],"segment":"mid","phase":0,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,436,150,309,-1]]},
+  {"id":"prop_fall_bottom_frozen","file":"props/prop_fall_bottom_frozen.png","size":[300,246],"segment":"bottom","phase":0,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,745,150,159,-1]]},
+  {"id":"prop_fall_top_flow_1","file":"props/prop_fall_top_flow_1.png","size":[300,160],"segment":"top","phase":1,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,333,150,103,-1]]},
+  {"id":"prop_fall_mid_flow_1","file":"props/prop_fall_mid_flow_1.png","size":[300,480],"segment":"mid","phase":1,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,436,150,309,-1]]},
+  {"id":"prop_fall_bottom_flow_1","file":"props/prop_fall_bottom_flow_1.png","size":[300,246],"segment":"bottom","phase":1,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,745,150,159,-1]]},
+  {"id":"prop_fall_top_flow_2","file":"props/prop_fall_top_flow_2.png","size":[300,160],"segment":"top","phase":2,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,333,150,103,-1]]},
+  {"id":"prop_fall_mid_flow_2","file":"props/prop_fall_mid_flow_2.png","size":[300,480],"segment":"mid","phase":2,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,436,150,309,-1]]},
+  {"id":"prop_fall_bottom_flow_2","file":"props/prop_fall_bottom_flow_2.png","size":[300,246],"segment":"bottom","phase":2,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,745,150,159,-1]]},
+  {"id":"prop_fall_top_flow_3","file":"props/prop_fall_top_flow_3.png","size":[300,160],"segment":"top","phase":3,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,333,150,103,-1]]},
+  {"id":"prop_fall_mid_flow_3","file":"props/prop_fall_mid_flow_3.png","size":[300,480],"segment":"mid","phase":3,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,436,150,309,-1]]},
+  {"id":"prop_fall_bottom_flow_3","file":"props/prop_fall_bottom_flow_3.png","size":[300,246],"segment":"bottom","phase":3,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,745,150,159,-1]]},
+  {"id":"prop_fall_top_flow_4","file":"props/prop_fall_top_flow_4.png","size":[300,160],"segment":"top","phase":4,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,333,150,103,-1]]},
+  {"id":"prop_fall_mid_flow_4","file":"props/prop_fall_mid_flow_4.png","size":[300,480],"segment":"mid","phase":4,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,436,150,309,-1]]},
+  {"id":"prop_fall_bottom_flow_4","file":"props/prop_fall_bottom_flow_4.png","size":[300,246],"segment":"bottom","phase":4,"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/fall.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fall.png","status":"review","placements":[[2215,745,150,159,-1]]},
+  {"id":"fx_fire","file":"fx/fx_fire.png","size":[1024,512],"grid":[4,2],"cell":[256,256],"frames":8,"blend":"normal","anchor":[128,240],"kind":"fx_atlas","bg":"transparent","prompt":"prompts/fire_cycle.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/fire_cycle.png","status":"review"},
+  {"id":"fx_freeze","file":"fx/fx_freeze.png","size":[1024,512],"grid":[4,2],"cell":[256,256],"frames":8,"blend":"normal","anchor":[128,128],"kind":"fx_atlas","bg":"transparent","prompt":"prompts/frost_cycle.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/frost_cycle.png","status":"review"},
+  {"id":"fx_steam","file":"fx/fx_steam.png","size":[768,512],"grid":[3,2],"cell":[256,256],"frames":6,"blend":"normal","anchor":[128,128],"kind":"fx_atlas","bg":"transparent","prompt":"prompts/steam_cycle.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/steam_cycle.png","status":"review"},
+  {"id":"fx_shard","file":"fx/fx_shard.png","size":[128,128],"blend":"normal","kind":"fx","bg":"transparent","prompt":"prompts/magic_bits.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/magic_bits.png","status":"review"},
+  {"id":"fx_snowflake","file":"fx/fx_snowflake.png","size":[128,128],"blend":"normal","kind":"fx","bg":"transparent","prompt":"prompts/magic_bits.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/magic_bits.png","status":"review"},
+  {"id":"fx_spark","file":"fx/fx_spark.png","size":[96,96],"blend":"add","kind":"fx","bg":"transparent","prompt":"prompts/magic_bits.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/magic_bits.png","status":"review"},
+  {"id":"fx_rune","file":"fx/fx_rune.png","size":[128,128],"blend":"add","kind":"fx","bg":"transparent","prompt":"prompts/magic_bits.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/magic_bits.png","status":"review"},
+  {"id":"fx_wave_blue","file":"fx/fx_wave_blue.png","size":[384,384],"blend":"add","kind":"fx","bg":"transparent","prompt":"prompts/magic_bits.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/magic_bits.png","status":"review"},
+  {"id":"fx_wave_gold","file":"fx/fx_wave_gold.png","size":[384,384],"blend":"add","kind":"fx","bg":"transparent","prompt":"prompts/magic_bits.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png"],"master":"review/mill/magic_bits.png","status":"review"},
+  {"id":"prop_wheel_support","file":"props/prop_wheel_support.png","size":[585,453],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/wheel_mount.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png","review/mill/mill_parts.png"],"master":"review/mill/wheel_mount.png","status":"review","placements":[[1930,731,220,172]]},
+  {"id":"prop_chute_frozen","file":"props/prop_chute_frozen.png","size":[1760,248],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/wheel_mount.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png","review/mill/mill_parts.png"],"master":"review/mill/wheel_mount.png","status":"review","placements":[[2064,614,225,49]]},
+  {"id":"prop_chute_flow","file":"props/prop_chute_flow.png","size":[1760,248],"kind":"prop","bg":"transparent","blend":"normal","prompt":"prompts/wheel_mount.txt","refs":["references/style_ref_01.webp","approved/mill_scene.png","review/mill/mill_parts.png"],"master":"review/mill/wheel_mount.png","status":"review","placements":[[2064,614,225,49]]}
 ]
