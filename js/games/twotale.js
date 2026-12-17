@@ -310,7 +310,9 @@
             emit(34, { x: st0.x + st0.w / 2, y: st0.y, w: st0.w, sp: 300, col: ICE, life: 0.9, size: 6, kind: 'shard', g: 900 });
             SFX.play('splash');
             break;
-          case 'lever': SFX.play('door'); SFX.tone(e.up ? 330 : 220, 0.2, { type: 'triangle', vol: 0.1 }); break;
+          case 'lever': SFX.play('door'); SFX.tone(e.up ? 330 : 220, 0.2, { type: 'triangle', vol: 0.1 });
+            if (!TT.flowing(st)) { const E = me === 'eira' ? A : B; say(E, st.crystal ? 'Колесо стоит: лёд держит воду. Пусть Гарок растопит ступени.' : 'Колесо стоит. Мельнице нужна вода.', 3.4); }
+            break;
           case 'rune': {
             const R = L.runes[e.id], col = e.id === 'c' ? ICE : FIRE;
             wave(R.x, R.y - 60, col, 220); flash['r' + e.id] = 1;
@@ -634,7 +636,7 @@ wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR 
       while (x < x1) {
         const [k, flip] = seq[i++ % seq.length], s2 = S2[k], e = s2.e, sr = e.source_rect || [0, 0, e.size[0], e.size[1]];
         const w = h2 * sr[2] / sr[3];
-        if (x + w > visL && x < visR) drawE(s2, x, y, w, h2, flip);
+        if (x + w > visL && x < visR) drawE(s2, x - 1, y, w + 2.5, h2, flip); // нахлёст: без волоска на стыке
         x += w;
       }
       return true;
@@ -744,7 +746,7 @@ wave(4615, 230, ICE, AR ? 420 : 900); setTimeout(() => wave(4615, 230, GOLD, AR 
 
       // 6. ближние ветки и сугробы
       // ближний план: в родных пропорциях он выше (220 вместо 147), но закрывает только край кадра под землёй
-      plx(1.1, sxv, syv, () => { strip(['bg_l6_foreground_a', 'bg_l6_foreground_b'], 1083 - 220, 220); });
+      plx(1.1, sxv, syv, () => { strip(['bg_l6_foreground_a', 'bg_l6_foreground_b'], 935, 250); }); // верх ниже земли (900): ноги героев всегда видны
       finish(dt, 0.32);
     }
     let gateLast = null;

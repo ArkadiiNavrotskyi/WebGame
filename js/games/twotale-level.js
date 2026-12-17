@@ -121,6 +121,7 @@
   function goal(st) {
     if (st.gate) return 'Ворота открыты ✦';
     if (!st.crystal) return 'Мельница спит. Ручей скован морозом.';
+    if (st.lift.target === 'high' && st.lift.y > LEVEL.lift.high + 2 && !flowing(st)) return 'Подъёмник ждёт воды: колесо стоит, пока ступени во льду.';
     if (st.lift.y > LEVEL.lift.high + 2) return 'Наверх ведут два пути: по воде и на подъёмнике.';
     return 'Ворота откроются, когда загорятся обе руны.';
   }
