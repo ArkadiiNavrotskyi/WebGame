@@ -1,0 +1,11 @@
+Use case: stylized-concept. A production-ready 2D side-scroller art asset. Image 1 (style_ref_01.webp) dictates the traditional inkwork, pigment and paper grain. Image 2 (mill_scene.png) is the approved visual key for palette, atmosphere and exact designs. Do not import the people, frames or unrelated scenery. 
+Classic hand-drawn storybook fairytale illustration, like a frame from a traditional
+2D animated fairytale film. Warm sepia-brown ink outlines with varied line weight
+(never black). Gouache and watercolor fills with visible paper grain and dry-brush
+texture. Soft cel shading in 2-3 tones, warm cream highlights. Muted jewel palette:
+royal purple, indigo, crimson, ochre, gold, on a warm parchment undertone.
+Expressive friendly faces, large eyes, clear silhouettes, golden ornamental details.
+Match the attached style reference exactly in line, texture and color.
+No photorealism, no anime, no 3D render, no flat vector, no text, no frame, no watermark.
+Wide 2:1 landscape, only the vast soft luminous winter twilight SKY above the mill scene, no land at all. Indigo violet ultramarine high at top, periwinkle fading down to a pale pink low horizon. Sparse first little cream stars and gossamer pink lavender wisps of clouds catching the last light, restrained, poetic. No outlines, pure wet watercolor on grainy paper. No sun, moon, hills, vegetation, silhouettes or buildings.
+Opaque full bleed painting. No people, letters, numbers, labels, arrows, grid lines, or UI.
